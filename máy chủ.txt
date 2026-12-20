@@ -1,0 +1,4842 @@
+#@title 🎓 Ôn thi | Học tập & Xếp hạng | 1 ô
+
+# ============================================================
+# 01. THƯ VIỆN
+# ============================================================
+
+import os
+import sys
+import re
+import json
+import uuid
+import html
+import inspect
+import tempfile
+import threading
+import hashlib
+import hmac
+import secrets
+import subprocess
+
+from datetime import datetime
+from zoneinfo import ZoneInfo
+from functools import partial
+from urllib.parse import quote
+from importlib.metadata import version, PackageNotFoundError
+
+
+# ============================================================
+# 02. CÀI ĐẶT GRADIO
+# ============================================================
+
+print("⏳ Đang khởi động ứng dụng...")
+
+try:
+    installed_version = version("gradio")
+    need_install = installed_version.split(".")[0] != "6"
+
+except PackageNotFoundError:
+    need_install = True
+
+if need_install:
+
+    subprocess.check_call([
+        sys.executable,
+        "-m",
+        "pip",
+        "install",
+        "-q",
+        "gradio>=6.0,<7"
+    ])
+
+import gradio as gr
+
+if gr.__version__.split(".")[0] != "6":
+
+    raise RuntimeError(
+        "Hãy khởi động lại phiên chạy Colab rồi chạy lại ô này."
+    )
+
+print(f"✅ Gradio {gr.__version__}")
+
+
+# ============================================================
+# 03. KẾT NỐI GOOGLE DRIVE
+# ============================================================
+
+try:
+
+    from google.colab import drive
+
+    if not os.path.exists("/content/drive/MyDrive"):
+
+        drive.mount("/content/drive")
+
+    DRIVE_DIR = "/content/drive/MyDrive/HocTapApp"
+
+    print("✅ Đã kết nối Google Drive")
+
+except ImportError:
+
+    DRIVE_DIR = "./HocTapApp"
+
+    print("📁 Sử dụng bộ nhớ máy tính")
+
+
+os.makedirs(DRIVE_DIR, exist_ok=True)
+import shutil
+
+LESSON_DIR = "/content/OnThi"
+os.makedirs(LESSON_DIR, exist_ok=True)
+os.makedirs(os.path.join(LESSON_DIR, "audio"), exist_ok=True)
+
+
+def sync_from_drive():
+    """Nếu ổ Colab còn trống thì chép file bài từ Drive sang."""
+    for name in os.listdir(DRIVE_DIR):
+        src = os.path.join(DRIVE_DIR, name)
+        if name.lower().endswith(".html") and os.path.isfile(src):
+            dst = os.path.join(LESSON_DIR, name)
+            if not os.path.exists(dst):
+                shutil.copy2(src, dst)
+    src_audio = os.path.join(DRIVE_DIR, "audio")
+    if os.path.isdir(src_audio):
+        for name in os.listdir(src_audio):
+            dst = os.path.join(LESSON_DIR, "audio", name)
+            src = os.path.join(src_audio, name)
+            if os.path.isfile(src) and not os.path.exists(dst):
+                shutil.copy2(src, dst)
+
+
+sync_from_drive()
+USERS_FILE = os.path.join(
+    DRIVE_DIR,
+    "users.json"
+)
+
+file_lock = threading.RLock()
+
+VN_TIMEZONE = ZoneInfo("Asia/Ho_Chi_Minh")
+
+
+# ============================================================
+# 04. NỘI DUNG CUỐI TRANG
+# ============================================================
+
+# Tên các AI được hiển thị theo nội dung bạn cung cấp.
+# Chỉ cần sửa dòng này nếu muốn thay đổi thông báo.
+
+AI_NOTICE = (
+    "Nội dung được tạo bởi AI (GPT 6.3 Astra, Gemini Helium 4, "
+    "Gemini Hydrogen 4 và Claude Sonnet 5.5) nên đề bài hoặc "
+    "đáp án có thể chứa sai sót."
+)
+
+
+# ============================================================
+# 05. HỆ THỐNG ICON SVG
+# ============================================================
+
+def make_svg(content, color="currentColor", size=32):
+
+    return f"""
+    <svg
+        xmlns="http://www.w3.org/2000/svg"
+        width="{size}"
+        height="{size}"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="{color}"
+        stroke-width="1.8"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+    >
+        {content}
+    </svg>
+    """
+
+
+def svg_url(content, color="#6366F1"):
+
+    svg = make_svg(
+        content,
+        color=color,
+        size=48
+    )
+
+    encoded = quote(svg, safe="")
+
+    return f'url("data:image/svg+xml,{encoded}")'
+
+
+# Logo
+
+ICON_LOGO = """
+<path d="M2 10 12 5l10 5-10 5L2 10Z"/>
+<path d="M6 12v5c3 3 9 3 12 0v-5"/>
+<path d="M22 10v6"/>
+"""
+
+
+# Hồ sơ
+
+ICON_USER = """
+<circle cx="12" cy="8" r="4"/>
+<path d="M4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2"/>
+"""
+
+
+# Học tập
+
+ICON_BOOK = """
+<path d="M12 7C9 4 5 4 2 5v14c3-1 7-1 10 2"/>
+<path d="M12 7c3-3 7-3 10-2v14c-3-1-7-1-10 2"/>
+<path d="M12 7v14"/>
+"""
+
+
+# Xếp hạng
+
+ICON_TROPHY = """
+<path d="M8 21h8"/>
+<path d="M12 17v4"/>
+<path d="M6 3h12v7a6 6 0 0 1-12 0V3Z"/>
+<path d="M6 5H3v2a4 4 0 0 0 4 4"/>
+<path d="M18 5h3v2a4 4 0 0 1-4 4"/>
+"""
+
+
+# Tiếng Anh
+
+ICON_ENG = """
+<path d="M3 5h11"/>
+<path d="M8 3v2"/>
+<path d="M5 8c1.5 3 4 5 7 7"/>
+<path d="M12 5c-1 5-4 9-9 12"/>
+<path d="m12 21 5-13 5 13"/>
+<path d="M14 17h6"/>
+"""
+
+
+# Địa lý
+
+ICON_GEO = """
+<circle cx="12" cy="12" r="9.5"/>
+<ellipse cx="12" cy="12" rx="4.5" ry="9.5"/>
+<path d="M2.5 12h19"/>
+<path d="M4.5 6.5c5 2 10 2 15 0"/>
+<path d="M4.5 17.5c5-2 10-2 15 0"/>
+"""
+
+
+# Công nghệ
+
+ICON_TECH = """
+<path d="M14 4a5 5 0 0 0-6 6L3 15a3 3 0 0 0 4 4l5-5a5 5 0 0 0 6-6l-3 3-3-3 3-3Z"/>
+<path d="m15 15 5 5"/>
+<path d="m5 4 3 3"/>
+<path d="m3 3 2 1 1 2"/>
+"""
+
+
+# GDĐP
+
+ICON_GDDP = """
+<path d="M3 10 12 3l9 7"/>
+<path d="M5 9v11h14V9"/>
+<path d="M9 20v-7h6v7"/>
+<path d="M3 21h18"/>
+<path d="M17 5V3h2v4"/>
+"""
+
+
+# KHTN
+
+ICON_KHTN = """
+<path d="M9 3h6"/>
+<path d="M10 3v7L4.5 19a1.5 1.5 0 0 0 1.3 2.2h12.4a1.5 1.5 0 0 0 1.3-2.2L14 10V3"/>
+<path d="M7.5 14h9"/>
+<path d="M10 17h.01"/>
+<path d="M14 18h.01"/>
+"""
+
+
+# Tin học
+
+ICON_IT = """
+<rect x="2" y="3" width="20" height="14" rx="2.5"/>
+<path d="M8 21h8"/>
+<path d="M12 17v4"/>
+<path d="m9 7-3 3 3 3"/>
+<path d="m15 7 3 3-3 3"/>
+"""
+
+
+# Lịch sử
+
+ICON_HISTORY = """
+<path d="M3 8 12 3l9 5"/>
+<path d="M3 9h18"/>
+<path d="M5 9v9"/>
+<path d="M10 9v9"/>
+<path d="M14 9v9"/>
+<path d="M19 9v9"/>
+<path d="M3 18h18"/>
+<path d="M2 21h20"/>
+"""
+
+
+# Làm mới
+
+ICON_REFRESH = """
+<path d="M20 6v5h-5"/>
+<path d="M4 18v-5h5"/>
+<path d="M20 11a8 8 0 0 0-14-5"/>
+<path d="M4 13a8 8 0 0 0 14 5"/>
+"""
+
+
+# Quay lại
+
+ICON_BACK = """
+<path d="M20 12H4"/>
+<path d="m11 5-7 7 7 7"/>
+"""
+
+
+# Lưu
+
+ICON_CHECK = """
+<path d="m5 12 4 4L19 6"/>
+"""
+
+
+# Thông tin
+
+ICON_INFO = """
+<circle cx="12" cy="12" r="9.5"/>
+<path d="M12 11v5"/>
+<path d="M12 7.5h.01"/>
+"""
+
+
+# ============================================================
+# 06. DANH SÁCH MÔN HỌC
+# ============================================================
+
+SUBJECTS = [
+
+    {
+        "id": "eng",
+        "name": "Tiếng Anh",
+        "icon": ICON_ENG,
+        "color": "#3978F6",
+        "soft": "#EAF2FF",
+        "glow": "rgba(57,120,246,0.14)"
+    },
+
+    {
+        "id": "geo",
+        "name": "Địa lý",
+        "icon": ICON_GEO,
+        "color": "#10A879",
+        "soft": "#E6F9F1",
+        "glow": "rgba(16,168,121,0.14)"
+    },
+
+    {
+        "id": "tech",
+        "name": "Công nghệ",
+        "icon": ICON_TECH,
+        "color": "#E99021",
+        "soft": "#FFF4DF",
+        "glow": "rgba(233,144,33,0.14)"
+    },
+
+    {
+        "id": "gddp",
+        "name": "GDĐP",
+        "icon": ICON_GDDP,
+        "color": "#E25393",
+        "soft": "#FDEAF3",
+        "glow": "rgba(226,83,147,0.14)"
+    },
+
+    {
+        "id": "khtn",
+        "name": "KHTN",
+        "icon": ICON_KHTN,
+        "color": "#8957ED",
+        "soft": "#F1EBFF",
+        "glow": "rgba(137,87,237,0.14)"
+    },
+
+    {
+        "id": "it",
+        "name": "Tin học",
+        "icon": ICON_IT,
+        "color": "#089DBB",
+        "soft": "#E2F8FC",
+        "glow": "rgba(8,157,187,0.14)"
+    },
+
+    {
+        "id": "his",
+        "name": "Lịch sử",
+        "icon": ICON_HISTORY,
+        "color": "#EF6262",
+        "soft": "#FFECEC",
+        "glow": "rgba(239,98,98,0.14)"
+    },
+
+]
+
+SUBJECT_MAP = {
+    subject["id"]: subject
+    for subject in SUBJECTS
+}
+
+import base64
+
+LESSON_FILES = {
+    "tech": "CN.html",
+    "gddp": "GDDP.html",
+    "khtn": "KHTN.html",
+    "his":  "ls.html",
+    "it":   "TIN.html",
+}
+AUDIO_DIR = os.path.join(LESSON_DIR, "audio")
+AUDIO_NAMES = ["sai.mp3", "tap.mp3", "win.mp3"] + [f"true{i}.mp3" for i in range(1, 6)]
+_audio_cache = {}
+
+def find_file(folder, wanted):
+    try:
+        for entry in os.listdir(folder):
+            if entry.lower() == wanted.lower():
+                path = os.path.join(folder, entry)
+                if os.path.isfile(path):
+                    return path
+    except OSError:
+        pass
+    return None
+
+def load_audio_map():
+    if _audio_cache:
+        return _audio_cache
+    for name in AUDIO_NAMES:
+        path = find_file(AUDIO_DIR, name)
+        if path:
+            with open(path, "rb") as f:
+                data = base64.b64encode(f.read()).decode()
+            _audio_cache[name] = "data:audio/mpeg;base64," + data
+    return _audio_cache
+
+AUDIO_PATCH = """<script>
+(function(){
+  var M = __MAP__;
+  function key(u){
+    try{
+      u = String(u);
+      if(/^(data|blob):/.test(u)) return null;
+      var n = decodeURIComponent(u.split("?")[0].split("/").pop());
+      return M[n] ? n : null;
+    }catch(e){ return null; }
+  }
+  var _Audio = window.Audio;
+  window.Audio = function(src){
+    var a = new _Audio();
+    if(src !== undefined){ var k = key(src); a.src = k ? M[k] : src; }
+    return a;
+  };
+  window.Audio.prototype = _Audio.prototype;
+  var d = Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, "src");
+  Object.defineProperty(HTMLMediaElement.prototype, "src", {
+    get: d.get,
+    set: function(v){ var k = key(v); d.set.call(this, k ? M[k] : v); },
+    configurable: true
+  });
+  var _sa = Element.prototype.setAttribute;
+  Element.prototype.setAttribute = function(n, v){
+    if(n === "src" && this instanceof HTMLMediaElement){
+      var k = key(v); if(k) v = M[k];
+    }
+    return _sa.call(this, n, v);
+  };
+  var _f = window.fetch;
+  window.fetch = function(u, o){
+    var k = key(typeof u === "string" ? u : (u && u.url));
+    if(k) return _f(M[k]);
+    return _f.apply(this, arguments);
+  };
+})();
+</script>"""
+
+def build_lesson_frame(subject_id):
+    file_name = LESSON_FILES[subject_id]
+    path = find_file(LESSON_DIR, file_name)
+    if not path:
+        return (
+            '<div class="detail-card"><div class="detail-name">'
+            f'Không thấy file {escape_text(file_name)} '
+            'trong /content/OnThi</div></div>'
+        )
+
+    with open(path, "r", encoding="utf-8") as f:
+        doc = f.read()
+
+    # srcdoc không có origin riêng: gửi điểm lên trang cha bằng "*"
+    doc = re.sub(
+        r"(postMessage\([^;]*?),\s*window\.location\.origin(\s*\))",
+        r'\1, "*"\2',
+        doc,
+        flags=re.S
+    )
+
+    patch = AUDIO_PATCH.replace("__MAP__", json.dumps(load_audio_map()))
+
+    if re.search(r"<head[^>]*>", doc, flags=re.I):
+        doc = re.sub(
+            r"(<head[^>]*>)",
+            lambda m: m.group(1) + patch,
+            doc,
+            count=1,
+            flags=re.I
+        )
+    else:
+        doc = patch + doc
+
+    return (
+        f'<iframe srcdoc="{html.escape(doc, quote=True)}" '
+        f'title="{escape_text(SUBJECT_MAP[subject_id]["name"])}" '
+        'allow="autoplay; fullscreen" '
+        'style="width:100%;height:85vh;min-height:620px;border:0;'
+        'border-radius:22px;background:#fff"></iframe>'
+    )
+
+# ============================================================
+# 07. QUẢN LÝ DỮ LIỆU
+# ============================================================
+
+def current_time():
+
+    return datetime.now(
+        VN_TIMEZONE
+    ).strftime("%Y-%m-%d %H:%M:%S")
+
+
+def clean_name(name):
+
+    return " ".join(
+        str(name or "").split()
+    )
+
+
+def escape_text(text):
+
+    return html.escape(
+        str(text or ""),
+        quote=True
+    )
+
+
+def get_score(info):
+    scores = info.get("scores")
+    if isinstance(scores, dict):
+        return round(sum(float(v) for v in scores.values()
+                         if isinstance(v, (int, float))), 2)
+    return 0.0
+
+
+def format_score(score):
+    return f"{score:.2f}".rstrip("0").rstrip(".").replace(".", ",")
+def normalize_uid(uid):
+
+    uid = str(uid or "").strip()
+
+    if re.fullmatch(
+        r"u_[a-zA-Z0-9_-]{6,100}",
+        uid
+    ):
+        return uid
+
+    return "u_" + uuid.uuid4().hex
+
+
+
+def name_key(name):
+
+    return clean_name(name).casefold()
+
+
+def make_password_hash(password, salt=None):
+
+    salt = salt or secrets.token_hex(16)
+
+    digest = hashlib.pbkdf2_hmac(
+        "sha256",
+        str(password).encode("utf-8"),
+        bytes.fromhex(salt),
+        120000
+    ).hex()
+
+    return salt, digest
+
+
+def check_password(info, password):
+
+    salt = info.get("pw_salt")
+    digest = info.get("pw_hash")
+
+    if not salt or not digest:
+        return False
+
+    _, test = make_password_hash(password, salt)
+
+    return hmac.compare_digest(test, digest)
+# ============================================================
+# 08. ĐỌC DỮ LIỆU
+# ============================================================
+
+def read_users_unlocked():
+
+    if not os.path.exists(USERS_FILE):
+        return {}
+
+    try:
+
+        with open(
+            USERS_FILE,
+            "r",
+            encoding="utf-8"
+        ) as f:
+
+            data = json.load(f)
+
+        if not isinstance(data, dict):
+
+            raise ValueError(
+                "Sai định dạng users.json"
+            )
+
+        if not all(
+            isinstance(info, dict)
+            for info in data.values()
+        ):
+
+            raise ValueError(
+                "Sai định dạng hồ sơ"
+            )
+
+        return data
+
+    except (OSError, ValueError) as error:
+
+        print("Lỗi đọc dữ liệu:", error)
+
+        raise gr.Error(
+            "Không thể đọc dữ liệu Google Drive. "
+            "Vui lòng kiểm tra users.json."
+        )
+
+
+def load_users():
+
+    with file_lock:
+
+        return read_users_unlocked()
+
+
+# ============================================================
+# 09. GHI DỮ LIỆU
+# ============================================================
+
+def write_users_unlocked(data):
+
+    temp_path = None
+
+    try:
+
+        with tempfile.NamedTemporaryFile(
+            mode="w",
+            encoding="utf-8",
+            dir=DRIVE_DIR,
+            suffix=".tmp",
+            delete=False
+        ) as temp_file:
+
+            temp_path = temp_file.name
+
+            json.dump(
+                data,
+                temp_file,
+                ensure_ascii=False,
+                indent=2,
+                allow_nan=False
+            )
+
+            temp_file.flush()
+
+        os.replace(
+            temp_path,
+            USERS_FILE
+        )
+
+    except (OSError, ValueError) as error:
+
+        print("Lỗi lưu dữ liệu:", error)
+
+        raise gr.Error(
+            "Không thể lưu dữ liệu Google Drive."
+        )
+
+    finally:
+
+        if temp_path and os.path.exists(temp_path):
+
+            try:
+                os.remove(temp_path)
+
+            except OSError:
+                pass
+
+
+def upsert_user(user_id, name):
+
+    with file_lock:
+
+        data = read_users_unlocked()
+
+        old = data.get(user_id, {})
+
+        now = current_time()
+
+        data[user_id] = {
+
+            **old,
+
+            "name": name,
+
+            "score": get_score(old),
+
+            "created_at": old.get(
+                "created_at",
+                now
+            ),
+
+            "updated_at": now
+        }
+
+        write_users_unlocked(data)
+
+        return data
+
+
+# ============================================================
+# 10. CSS GIAO DIỆN
+# ============================================================
+
+CUSTOM_CSS = """
+
+/* ==========================================================
+   GIAO DIỆN CHUNG
+========================================================== */
+
+:root {
+
+    --app-primary: #6366F1;
+    --app-primary-dark: #4F46E5;
+
+    --app-background: #F5F7FB;
+
+    --app-white: #FFFFFF;
+
+    --app-text: #202A3B;
+
+    --app-muted: #68758A;
+
+    --app-border: #E8EDF5;
+
+    --app-shadow:
+        0 4px 18px rgba(30,41,59,0.045);
+}
+
+body,
+.gradio-container,
+.dark .gradio-container {
+
+    background: #F5F7FB !important;
+
+    color: #202A3B !important;
+
+    color-scheme: light !important;
+
+    --body-background-fill: #F5F7FB;
+
+    --body-text-color: #202A3B;
+
+    --body-text-color-subdued: #68758A;
+
+    --block-background-fill: #FFFFFF;
+
+    --block-border-color: #E8EDF5;
+
+    --block-label-text-color: #334155;
+
+    --block-title-text-color: #202A3B;
+
+    --background-fill-primary: #FFFFFF;
+
+    --background-fill-secondary: #F5F7FB;
+
+    --input-background-fill: #F8FAFC;
+
+    --input-border-color: #E2E8F0;
+
+    --button-secondary-background-fill: #FFFFFF;
+
+    --button-secondary-text-color: #334155;
+
+    --border-color-primary: #E8EDF5;
+
+    --panel-background-fill: #FFFFFF;
+
+    --panel-border-color: #E8EDF5;
+
+    font-family:
+        "Inter",
+        "Segoe UI",
+        system-ui,
+        -apple-system,
+        BlinkMacSystemFont,
+        sans-serif !important;
+}
+
+.gradio-container {
+
+    width: 100% !important;
+
+    max-width: 1120px !important;
+
+    margin: 0 auto !important;
+
+    padding: 22px 24px 25px !important;
+}
+
+.gradio-container *,
+.gradio-container *::before,
+.gradio-container *::after {
+
+    box-sizing: border-box;
+}
+
+.gradio-container button,
+.gradio-container input,
+.gradio-container textarea {
+
+    font-family: inherit !important;
+}
+
+.gradio-container button {
+
+    cursor: pointer;
+
+    touch-action: manipulation;
+
+    -webkit-tap-highlight-color: transparent;
+}
+
+.gradio-container button:focus-visible {
+
+    outline: 3px solid #C7D2FE !important;
+
+    outline-offset: 4px !important;
+}
+
+#app-shell {
+
+    width: 100% !important;
+
+    min-width: 0 !important;
+
+    gap: 18px !important;
+}
+
+
+/* ==========================================================
+   ẨN FOOTER MẶC ĐỊNH GRADIO
+========================================================== */
+
+.gradio-container footer {
+
+    display: none !important;
+}
+
+
+/* ==========================================================
+   THANH LOGO
+========================================================== */
+
+#top-bar {
+
+    display: flex !important;
+
+    flex-direction: row !important;
+
+    flex-wrap: nowrap !important;
+
+    align-items: center !important;
+
+    justify-content: space-between !important;
+
+    width: 100% !important;
+
+    min-height: 78px !important;
+
+    height: auto !important;
+
+    gap: 14px !important;
+
+    padding: 15px 21px !important;
+
+    margin: 0 !important;
+
+    background: #FFFFFF !important;
+
+    border: 1px solid #E8EDF5 !important;
+
+    border-radius: 22px !important;
+
+    box-shadow: var(--app-shadow) !important;
+
+    animation: topAppear 0.4s ease-out;
+}
+
+#brand {
+
+    display: flex !important;
+
+    flex-direction: row !important;
+
+    align-items: center !important;
+
+    flex: 1 1 auto !important;
+
+    min-width: 0 !important;
+
+    padding: 0 !important;
+
+    margin: 0 !important;
+
+    background: transparent !important;
+
+    border: none !important;
+
+    box-shadow: none !important;
+}
+
+.brand-wrap {
+
+    display: flex;
+
+    flex-direction: row;
+
+    align-items: center;
+
+    gap: 12px;
+}
+
+.brand-logo {
+
+    width: 46px;
+
+    height: 46px;
+
+    flex-shrink: 0;
+
+    display: flex;
+
+    align-items: center;
+
+    justify-content: center;
+
+    background:
+        linear-gradient(
+            145deg,
+            #818CF8,
+            #6366F1 50%,
+            #4F46E5
+        );
+
+    border-radius: 15px;
+
+    color: white;
+
+    box-shadow:
+        0 5px 14px rgba(99,102,241,0.23),
+        inset 0 1px 1px rgba(255,255,255,0.32);
+
+    transition:
+        transform 0.35s cubic-bezier(.2,.8,.2,1),
+        box-shadow 0.35s ease;
+}
+
+.brand-logo svg {
+
+    display: block;
+
+    width: 27px;
+
+    height: 27px;
+}
+
+.brand-name {
+
+    font-size: 25px;
+
+    font-weight: 800;
+
+    line-height: 1.2;
+
+    letter-spacing: -0.8px;
+
+    color: #202A3B;
+
+    white-space: nowrap;
+}
+
+.brand-name span {
+
+    color: #6366F1;
+}
+
+.brand-wrap:hover .brand-logo {
+
+    transform: rotate(-8deg) scale(1.06);
+
+    box-shadow:
+        0 8px 20px rgba(99,102,241,0.3);
+}
+
+
+/* ==========================================================
+   NÚT HỒ SƠ
+========================================================== */
+
+#profile-btn {
+
+    display: inline-flex !important;
+
+    flex-direction: row !important;
+
+    flex-wrap: nowrap !important;
+
+    align-items: center !important;
+
+    justify-content: center !important;
+
+    align-self: center !important;
+
+    flex: 0 1 auto !important;
+
+    width: auto !important;
+
+    min-width: 105px !important;
+
+    max-width: 245px !important;
+
+    min-height: 44px !important;
+
+    height: auto !important;
+
+    gap: 9px !important;
+
+    padding: 11px 17px !important;
+
+    margin: 0 !important;
+
+    border: 1px solid #E3E7FF !important;
+
+    border-radius: 14px !important;
+
+    background: #F1F3FF !important;
+
+    color: #5457DF !important;
+
+    font-size: 14px !important;
+
+    font-weight: 650 !important;
+
+    line-height: 1.3 !important;
+
+    white-space: nowrap !important;
+
+    overflow: hidden !important;
+
+    text-overflow: ellipsis !important;
+
+    box-shadow: none !important;
+
+    transition:
+        transform 0.22s ease,
+        background 0.22s ease,
+        box-shadow 0.22s ease !important;
+}
+
+#profile-btn::before {
+
+    content: "" !important;
+
+    display: inline-block !important;
+
+    width: 19px;
+
+    height: 19px;
+
+    flex: 0 0 19px;
+
+    background-image: var(--profile-icon);
+
+    background-size: contain;
+
+    background-position: center;
+
+    background-repeat: no-repeat;
+}
+
+#profile-btn > span {
+
+    min-width: 0;
+
+    white-space: nowrap;
+
+    overflow: hidden;
+
+    text-overflow: ellipsis;
+}
+
+#profile-btn:hover {
+
+    transform: translateY(-2px);
+
+    background: #E8EBFF !important;
+
+    box-shadow:
+        0 5px 14px rgba(99,102,241,0.13) !important;
+}
+
+#profile-btn:active {
+
+    transform: scale(0.96);
+}
+
+
+/* ==========================================================
+   CHỈNH SỬA HỒ SƠ
+========================================================== */
+
+#profile-box {
+
+    background: #FFFFFF !important;
+
+    border: 1px solid #E8EDF5 !important;
+
+    border-radius: 22px !important;
+
+    padding: 23px !important;
+
+    gap: 16px !important;
+
+    box-shadow:
+        0 8px 28px rgba(30,41,59,0.055) !important;
+
+    animation: panelAppear 0.3s ease-out;
+}
+
+.profile-title {
+
+    color: #202A3B;
+
+    font-size: 20px;
+
+    font-weight: 750;
+
+    letter-spacing: -0.45px;
+}
+
+#name-input {
+
+    padding: 0 !important;
+
+    background: transparent !important;
+
+    border: none !important;
+
+    box-shadow: none !important;
+}
+
+#name-input input,
+#name-input textarea {
+
+    padding: 15px 16px !important;
+
+    border: 1.5px solid #E5EAF2 !important;
+
+    border-radius: 14px !important;
+
+    background: #F8FAFC !important;
+
+    color: #202A3B !important;
+
+    font-size: 16px !important;
+
+    box-shadow: none !important;
+
+    transition:
+        background 0.2s ease,
+        border-color 0.2s ease,
+        box-shadow 0.2s ease !important;
+}
+
+#name-input input:focus,
+#name-input textarea:focus {
+
+    background: white !important;
+
+    border-color: #818CF8 !important;
+
+    box-shadow: 0 0 0 4px #EEF2FF !important;
+}
+
+#name-input input::placeholder,
+#name-input textarea::placeholder {
+
+    color: #94A3B8 !important;
+}
+
+#name-input label,
+#name-input label span {
+
+    color: #475569 !important;
+
+    font-weight: 600 !important;
+}
+
+#profile-actions {
+
+    gap: 12px !important;
+
+    flex-wrap: nowrap !important;
+}
+
+
+/* ==========================================================
+   NÚT CHỨC NĂNG
+========================================================== */
+
+#save-btn,
+#cancel-btn,
+#back-btn,
+#refresh-btn {
+
+    display: inline-flex !important;
+
+    flex-direction: row !important;
+
+    flex-wrap: nowrap !important;
+
+    justify-content: center !important;
+
+    align-items: center !important;
+
+    gap: 8px !important;
+
+    min-height: 45px !important;
+
+    min-width: 0 !important;
+
+    border-radius: 14px !important;
+
+    padding: 11px 17px !important;
+
+    font-weight: 650 !important;
+
+    font-size: 14px !important;
+
+    line-height: 1.3 !important;
+
+    white-space: nowrap !important;
+
+    box-shadow: none !important;
+
+    transition:
+        transform 0.2s ease,
+        box-shadow 0.2s ease,
+        background 0.2s ease !important;
+}
+
+#save-btn {
+
+    background:
+        linear-gradient(
+            135deg,
+            #6366F1,
+            #4F46E5
+        ) !important;
+
+    color: white !important;
+
+    border: none !important;
+}
+
+#save-btn:hover {
+
+    transform: translateY(-2px);
+
+    box-shadow:
+        0 6px 17px rgba(99,102,241,0.25) !important;
+}
+
+#cancel-btn,
+#back-btn,
+#refresh-btn {
+
+    background: #F1F5F9 !important;
+
+    color: #475569 !important;
+
+    border: 1px solid transparent !important;
+}
+
+#cancel-btn:hover,
+#back-btn:hover,
+#refresh-btn:hover {
+
+    background: #E9EDFF !important;
+
+    color: #4F46E5 !important;
+}
+
+#back-btn {
+
+    max-width: 145px !important;
+
+    background: white !important;
+
+    border: 1px solid #E8EDF5 !important;
+}
+
+#back-btn:hover {
+
+    transform: translateX(-3px);
+}
+
+#refresh-btn {
+
+    max-width: 140px !important;
+
+    background: #F2F3FF !important;
+
+    color: #5558DD !important;
+}
+
+#save-btn:active,
+#cancel-btn:active,
+#back-btn:active,
+#refresh-btn:active {
+
+    transform: scale(0.96);
+}
+
+#save-btn::before,
+#back-btn::before,
+#refresh-btn::before {
+
+    content: "";
+
+    display: inline-block;
+
+    width: 18px;
+
+    height: 18px;
+
+    flex: 0 0 18px;
+
+    background-size: contain;
+
+    background-repeat: no-repeat;
+
+    background-position: center;
+}
+
+#save-btn::before {
+
+    background-image: var(--save-icon);
+}
+
+#back-btn::before {
+
+    background-image: var(--back-icon);
+}
+
+#refresh-btn::before {
+
+    background-image: var(--refresh-icon);
+
+    transition: transform 0.4s ease;
+}
+
+#refresh-btn:hover::before {
+
+    transform: rotate(150deg);
+}
+
+
+/* ==========================================================
+   THANH CHUYỂN TRANG
+   Không sử dụng gr.Tabs để tránh lỗi cắt chữ
+========================================================== */
+
+#navigation {
+
+    display: grid !important;
+
+    grid-template-columns:
+        repeat(2, minmax(0, 1fr)) !important;
+
+    align-items: stretch !important;
+
+    width: 100% !important;
+
+    min-width: 0 !important;
+
+    height: auto !important;
+
+    min-height: 62px !important;
+
+    max-height: none !important;
+
+    overflow: visible !important;
+
+    padding: 6px !important;
+
+    margin: 0 !important;
+
+    gap: 6px !important;
+
+    background: #E9EDF5 !important;
+
+    border: 1px solid #E3E8F1 !important;
+
+    border-radius: 19px !important;
+
+    box-shadow:
+        inset 0 1px 3px rgba(15,23,42,0.025) !important;
+}
+
+#navigation > * {
+
+    min-width: 0 !important;
+}
+
+#navigation button.nav-btn {
+
+    display: inline-flex !important;
+
+    flex-direction: row !important;
+
+    flex-wrap: nowrap !important;
+
+    align-items: center !important;
+
+    justify-content: center !important;
+
+    width: 100% !important;
+
+    min-width: 0 !important;
+
+    min-height: 48px !important;
+
+    height: auto !important;
+
+    max-height: none !important;
+
+    padding: 11px 14px !important;
+
+    margin: 0 !important;
+
+    gap: 9px !important;
+
+    background: transparent !important;
+
+    color: #718096 !important;
+
+    border: none !important;
+
+    border-radius: 14px !important;
+
+    font-size: 15px !important;
+
+    font-weight: 650 !important;
+
+    line-height: 1.4 !important;
+
+    white-space: nowrap !important;
+
+    text-align: center !important;
+
+    box-shadow: none !important;
+
+    transition:
+        background 0.25s ease,
+        color 0.25s ease,
+        transform 0.2s ease,
+        box-shadow 0.25s ease !important;
+}
+
+#navigation button.nav-btn::before {
+
+    content: "";
+
+    display: inline-block;
+
+    width: 21px;
+
+    height: 21px;
+
+    flex: 0 0 21px;
+
+    background-color: currentColor;
+
+    mask-size: contain;
+
+    mask-position: center;
+
+    mask-repeat: no-repeat;
+
+    -webkit-mask-size: contain;
+
+    -webkit-mask-position: center;
+
+    -webkit-mask-repeat: no-repeat;
+
+    transition: transform 0.25s ease;
+}
+
+#nav-study::before {
+
+    mask-image: var(--book-icon);
+
+    -webkit-mask-image: var(--book-icon);
+}
+
+#nav-ranking::before {
+
+    mask-image: var(--trophy-icon);
+
+    -webkit-mask-image: var(--trophy-icon);
+}
+
+#navigation button.nav-btn.primary,
+#navigation button.nav-btn.nav-active {
+
+    background: #FFFFFF !important;
+
+    color: #585BE5 !important;
+
+    box-shadow:
+        0 2px 5px rgba(30,41,59,0.055),
+        0 4px 10px rgba(30,41,59,0.025) !important;
+}
+
+#navigation button.nav-btn:hover {
+
+    color: #5558E1 !important;
+}
+
+#navigation button.nav-btn:hover::before {
+
+    transform: scale(1.1);
+}
+
+#navigation button.nav-btn:active {
+
+    transform: scale(0.975);
+}
+
+
+/* ==========================================================
+   DANH SÁCH MÔN HỌC
+========================================================== */
+
+#study-page,
+#study-view {
+
+    width: 100% !important;
+
+    min-width: 0 !important;
+
+    padding: 0 !important;
+
+    margin: 0 !important;
+
+    gap: 0 !important;
+}
+
+#subject-grid {
+
+    display: grid !important;
+
+    grid-template-columns:
+        repeat(3, minmax(0, 1fr)) !important;
+
+    align-items: stretch !important;
+
+    gap: 20px !important;
+
+    width: 100% !important;
+
+    min-width: 0 !important;
+
+    padding: 3px 1px 5px !important;
+
+    margin: 0 !important;
+
+    background: transparent !important;
+}
+
+#subject-grid > * {
+
+    min-width: 0 !important;
+
+    max-width: 100% !important;
+}
+
+
+/* ==========================================================
+   THẺ MÔN HỌC
+========================================================== */
+
+button.subject-card {
+
+    position: relative !important;
+
+    isolation: isolate;
+
+    display: flex !important;
+
+    flex-direction: column !important;
+
+    flex-wrap: nowrap !important;
+
+    align-items: center !important;
+
+    justify-content: center !important;
+
+    width: 100% !important;
+
+    min-width: 0 !important;
+
+    min-height: 190px !important;
+
+    height: auto !important;
+
+    max-height: none !important;
+
+    margin: 0 !important;
+
+    padding: 24px 14px !important;
+
+    gap: 0 !important;
+
+    background: #FFFFFF !important;
+
+    border: 1.5px solid #E8EDF5 !important;
+
+    border-radius: 24px !important;
+
+    color: #202A3B !important;
+
+    font-size: 18px !important;
+
+    font-weight: 700 !important;
+
+    letter-spacing: -0.35px !important;
+
+    line-height: 1.4 !important;
+
+    text-align: center !important;
+
+    white-space: normal !important;
+
+    overflow-wrap: anywhere !important;
+
+    user-select: none !important;
+
+    overflow: hidden !important;
+
+    box-shadow:
+        0 2px 4px rgba(30,41,59,0.015),
+        0 5px 16px rgba(30,41,59,0.035) !important;
+
+    transition:
+        transform 0.32s cubic-bezier(.2,.8,.2,1),
+        border-color 0.28s ease,
+        box-shadow 0.32s ease,
+        background 0.28s ease,
+        color 0.25s ease !important;
+
+    animation:
+        cardAppear
+        0.45s
+        cubic-bezier(.2,.8,.2,1)
+        backwards;
+}
+
+
+/* ==========================================================
+   ICON MÔN HỌC
+========================================================== */
+
+button.subject-card::before {
+
+    content: "" !important;
+
+    display: block !important;
+
+    width: 80px !important;
+
+    height: 80px !important;
+
+    flex-shrink: 0 !important;
+
+    margin: 0 0 18px 0 !important;
+
+    border-radius: 25px !important;
+
+    background-color: var(--subject-soft) !important;
+
+    background-image: var(--subject-icon) !important;
+
+    background-size: 42px 42px !important;
+
+    background-position: center !important;
+
+    background-repeat: no-repeat !important;
+
+    box-shadow:
+        inset 0 1px 2px rgba(255,255,255,0.65);
+
+    transform:
+        translateY(0)
+        scale(1)
+        rotate(0deg);
+
+    transition:
+        transform 0.42s cubic-bezier(.2,.9,.2,1.3),
+        border-radius 0.35s ease,
+        box-shadow 0.35s ease !important;
+}
+
+
+/* Vòng sáng trang trí */
+
+button.subject-card::after {
+
+    content: "";
+
+    position: absolute;
+
+    width: 170px;
+
+    height: 170px;
+
+    top: -100px;
+
+    right: -95px;
+
+    border-radius: 50%;
+
+    background: var(--subject-soft);
+
+    opacity: 0;
+
+    pointer-events: none;
+
+    transform: scale(0.7);
+
+    transition:
+        transform 0.45s ease,
+        opacity 0.35s ease;
+}
+
+
+/* ==========================================================
+   HIỆU ỨNG DI CHUỘT
+========================================================== */
+
+@media (hover: hover) and (pointer: fine) {
+
+    button.subject-card:hover {
+
+        transform: translateY(-6px) !important;
+
+        color: var(--subject-color) !important;
+
+        border-color: var(--subject-color) !important;
+
+        background: #FFFFFF !important;
+
+        box-shadow:
+            0 14px 32px var(--subject-glow),
+            0 4px 10px rgba(30,41,59,0.025) !important;
+    }
+
+    button.subject-card:hover::before {
+
+        transform:
+            translateY(-4px)
+            scale(1.12)
+            rotate(-7deg) !important;
+
+        border-radius: 29px !important;
+
+        box-shadow:
+            0 9px 22px var(--subject-glow);
+    }
+
+    button.subject-card:hover::after {
+
+        opacity: 0.65;
+
+        transform: scale(1.15);
+    }
+
+}
+
+@supports (color: color-mix(in srgb, red, white)) {
+
+    @media (hover: hover) and (pointer: fine) {
+
+        button.subject-card:hover {
+
+            border-color:
+                color-mix(
+                    in srgb,
+                    var(--subject-color) 42%,
+                    white
+                ) !important;
+        }
+
+    }
+
+}
+
+
+/* ==========================================================
+   HIỆU ỨNG NHẤN
+========================================================== */
+
+button.subject-card:active {
+
+    transform: scale(0.955) !important;
+
+    background: var(--subject-soft) !important;
+
+    border-color: var(--subject-color) !important;
+
+    color: var(--subject-color) !important;
+
+    transition-duration: 0.1s !important;
+}
+
+button.subject-card:active::before {
+
+    transform: scale(0.9) !important;
+
+    transition-duration: 0.1s !important;
+}
+
+
+/* ==========================================================
+   CHI TIẾT MÔN HỌC
+========================================================== */
+
+#detail-view {
+
+    gap: 18px !important;
+
+    min-width: 0 !important;
+
+    animation: panelAppear 0.3s ease-out;
+}
+
+#subject-detail {
+
+    background: transparent !important;
+
+    border: none !important;
+
+    padding: 0 !important;
+
+    box-shadow: none !important;
+}
+
+.detail-card {
+
+    display: flex;
+
+    flex-direction: column;
+
+    align-items: center;
+
+    justify-content: center;
+
+    gap: 22px;
+
+    min-height: 280px;
+
+    padding: 45px 20px;
+
+    border: 1px solid #E8EDF5;
+
+    border-radius: 25px;
+
+    background: #FFFFFF;
+
+    box-shadow: var(--app-shadow);
+
+    animation: panelAppear 0.35s ease-out;
+}
+
+.detail-icon {
+
+    display: flex;
+
+    align-items: center;
+
+    justify-content: center;
+
+    width: 105px;
+
+    height: 105px;
+
+    border-radius: 33px;
+
+    background: var(--detail-soft);
+
+    color: var(--detail-color);
+
+    animation:
+        iconAppear
+        0.45s
+        cubic-bezier(.2,.9,.2,1.3);
+}
+
+.detail-icon svg {
+
+    width: 54px;
+
+    height: 54px;
+}
+
+.detail-name {
+
+    color: #202A3B;
+
+    font-size: 28px;
+
+    font-weight: 800;
+
+    letter-spacing: -0.7px;
+
+    text-align: center;
+}
+
+
+/* ==========================================================
+   BẢNG XẾP HẠNG
+========================================================== */
+
+#ranking-box {
+
+    padding: 25px !important;
+
+    background: #FFFFFF !important;
+
+    border: 1px solid #E8EDF5 !important;
+
+    border-radius: 25px !important;
+
+    min-width: 0 !important;
+
+    gap: 21px !important;
+
+    box-shadow: var(--app-shadow) !important;
+
+    animation: panelAppear 0.35s ease-out;
+}
+
+#ranking-header {
+
+    display: flex !important;
+
+    flex-direction: row !important;
+
+    align-items: center !important;
+
+    justify-content: space-between !important;
+
+    gap: 12px !important;
+
+    flex-wrap: wrap !important;
+}
+
+#ranking-title {
+
+    min-width: 0 !important;
+
+    flex: 1 1 190px !important;
+
+    padding: 0 !important;
+
+    background: transparent !important;
+
+    border: none !important;
+}
+
+.ranking-title-wrap {
+
+    display: flex;
+
+    align-items: center;
+
+    gap: 12px;
+}
+
+.ranking-title-icon {
+
+    display: flex;
+
+    align-items: center;
+
+    justify-content: center;
+
+    width: 44px;
+
+    height: 44px;
+
+    flex-shrink: 0;
+
+    border-radius: 14px;
+
+    background: #FFF4DB;
+
+    color: #EBA423;
+}
+
+.ranking-title-icon svg {
+
+    width: 25px;
+
+    height: 25px;
+}
+
+.ranking-title-text {
+
+    font-size: 22px;
+
+    font-weight: 750;
+
+    letter-spacing: -0.55px;
+
+    color: #202A3B;
+}
+
+#ranking-content {
+
+    padding: 0 !important;
+
+    background: transparent !important;
+
+    border: none !important;
+
+    box-shadow: none !important;
+}
+
+.rank-table {
+
+    width: 100%;
+
+    border: 1px solid #E9EDF5;
+
+    border-radius: 19px;
+
+    background: #FFFFFF;
+
+    overflow: hidden;
+}
+
+.rank-row {
+
+    display: grid;
+
+    grid-template-columns:
+        75px
+        minmax(0, 1fr)
+        minmax(75px, 120px);
+
+    align-items: center;
+
+    gap: 12px;
+
+    padding: 16px 18px;
+
+    border-bottom: 1px solid #EDF1F6;
+
+    transition:
+        background 0.2s ease,
+        box-shadow 0.2s ease;
+}
+
+.rank-row:last-child {
+
+    border-bottom: none;
+}
+
+.rank-row:not(.rank-head):hover {
+
+    background: #F8FAFF;
+}
+
+.rank-head {
+
+    background: #F8FAFC;
+
+    color: #68758A;
+
+    font-size: 13px;
+
+    font-weight: 650;
+}
+
+.rank-center {
+
+    text-align: center;
+}
+
+.rank-right {
+
+    text-align: right;
+}
+
+.rank-position {
+
+    display: flex;
+
+    align-items: center;
+
+    justify-content: center;
+
+    color: #68758A;
+
+    font-size: 15px;
+
+    font-weight: 700;
+}
+
+.rank-user {
+
+    display: flex;
+
+    align-items: center;
+
+    min-width: 0;
+
+    gap: 12px;
+}
+
+.rank-avatar {
+
+    display: flex;
+
+    align-items: center;
+
+    justify-content: center;
+
+    width: 43px;
+
+    height: 43px;
+
+    flex-shrink: 0;
+
+    border-radius: 15px;
+
+    font-size: 16px;
+
+    font-weight: 750;
+
+    transition: transform 0.25s ease;
+}
+
+.rank-row:hover .rank-avatar {
+
+    transform: scale(1.08);
+}
+
+.rank-name {
+
+    min-width: 0;
+
+    color: #293548;
+
+    font-size: 15px;
+
+    font-weight: 650;
+
+    overflow-wrap: anywhere;
+}
+
+.rank-score {
+
+    color: #585BE5;
+
+    font-size: 17px;
+
+    font-weight: 800;
+
+    text-align: right;
+
+    overflow-wrap: anywhere;
+}
+
+.rank-me {
+
+    background: #F0F2FF !important;
+
+    box-shadow: inset 4px 0 #6366F1;
+}
+
+.rank-me .rank-name {
+
+    color: #5053D8;
+}
+
+.you-badge {
+
+    display: inline-block;
+
+    margin-left: 6px;
+
+    background: #6366F1;
+
+    color: #FFFFFF;
+
+    font-size: 10px;
+
+    font-weight: 650;
+
+    padding: 4px 8px;
+
+    border-radius: 7px;
+
+    vertical-align: middle;
+}
+
+.rank-medal {
+
+    display: flex;
+
+    align-items: center;
+
+    justify-content: center;
+
+    width: 36px;
+
+    height: 36px;
+
+    transition: transform 0.3s ease;
+}
+
+.rank-medal svg {
+
+    width: 32px;
+
+    height: 32px;
+}
+
+.rank-row:hover .rank-medal {
+
+    transform: scale(1.15) rotate(-7deg);
+}
+
+.rank-empty {
+
+    display: flex;
+
+    flex-direction: column;
+
+    align-items: center;
+
+    justify-content: center;
+
+    gap: 16px;
+
+    min-height: 220px;
+
+    padding: 40px 20px;
+
+    background: #F8FAFC;
+
+    border: 1px dashed #DFE6F0;
+
+    border-radius: 18px;
+
+    color: #68758A;
+
+    font-size: 15px;
+
+    font-weight: 550;
+}
+
+.rank-empty svg {
+
+    width: 48px;
+
+    height: 48px;
+}
+
+
+/* ==========================================================
+   THÔNG BÁO AI CUỐI TRANG
+========================================================== */
+
+#ai-footer {
+
+    width: 100% !important;
+
+    min-width: 0 !important;
+
+    padding: 0 !important;
+
+    margin: 0 !important;
+
+    background: transparent !important;
+
+    border: none !important;
+
+    box-shadow: none !important;
+}
+
+.ai-disclaimer {
+
+    display: flex;
+
+    align-items: center;
+
+    justify-content: center;
+
+    gap: 8px;
+
+    width: 100%;
+
+    margin: 3px auto 0;
+
+    padding: 19px 12px 8px;
+
+    border-top: 1px solid #E1E7F0;
+
+    color: #68758A !important;
+
+    font-size: 12px;
+
+    font-weight: 400;
+
+    line-height: 1.75;
+
+    text-align: center;
+
+    transition: color 0.25s ease;
+
+    animation: panelAppear 0.45s ease-out;
+}
+
+.ai-disclaimer span {
+
+    display: block;
+
+    min-width: 0;
+
+    color: inherit !important;
+
+    font-size: inherit !important;
+
+    font-weight: inherit !important;
+
+    line-height: inherit !important;
+
+    overflow-wrap: anywhere;
+
+    text-wrap: pretty;
+}
+
+.ai-disclaimer svg {
+
+    display: block;
+
+    flex-shrink: 0;
+
+    width: 16px;
+
+    height: 16px;
+
+    color: #8492A8;
+
+    transition:
+        color 0.25s ease,
+        transform 0.25s ease;
+}
+
+.ai-disclaimer:hover {
+
+    color: #475569 !important;
+}
+
+.ai-disclaimer:hover svg {
+
+    color: #6366F1;
+
+    transform: scale(1.12);
+}
+
+
+/* ==========================================================
+   HIỆU ỨNG XUẤT HIỆN
+========================================================== */
+
+@keyframes cardAppear {
+
+    from {
+
+        opacity: 0;
+
+        transform:
+            translateY(17px)
+            scale(0.97);
+    }
+
+    to {
+
+        opacity: 1;
+
+        transform:
+            translateY(0)
+            scale(1);
+    }
+}
+
+@keyframes topAppear {
+
+    from {
+
+        opacity: 0;
+
+        transform: translateY(-10px);
+    }
+
+    to {
+
+        opacity: 1;
+
+        transform: translateY(0);
+    }
+}
+
+@keyframes panelAppear {
+
+    from {
+
+        opacity: 0;
+
+        transform: translateY(12px);
+    }
+
+    to {
+
+        opacity: 1;
+
+        transform: translateY(0);
+    }
+}
+
+@keyframes iconAppear {
+
+    from {
+
+        opacity: 0;
+
+        transform:
+            scale(0.72)
+            rotate(-12deg);
+    }
+
+    to {
+
+        opacity: 1;
+
+        transform:
+            scale(1)
+            rotate(0);
+    }
+}
+
+
+/* ==========================================================
+   RESPONSIVE — MÁY TÍNH BẢNG
+========================================================== */
+
+@media screen and (max-width: 850px) {
+
+    .gradio-container {
+
+        padding: 18px 16px 25px !important;
+    }
+
+    #app-shell {
+
+        gap: 16px !important;
+    }
+
+    #subject-grid {
+
+        gap: 15px !important;
+    }
+
+    button.subject-card {
+
+        min-height: 175px !important;
+
+        border-radius: 22px !important;
+
+        font-size: 17px !important;
+    }
+
+    button.subject-card::before {
+
+        width: 72px !important;
+
+        height: 72px !important;
+
+        background-size: 38px 38px !important;
+
+        border-radius: 23px !important;
+
+        margin-bottom: 16px !important;
+    }
+
+}
+
+
+/* ==========================================================
+   RESPONSIVE — ĐIỆN THOẠI
+========================================================== */
+
+@media screen and (max-width: 650px) {
+
+    .gradio-container {
+
+        padding: 12px 12px 20px !important;
+    }
+
+    #app-shell {
+
+        gap: 14px !important;
+    }
+
+    #top-bar {
+
+        min-height: 67px !important;
+
+        padding: 12px 14px !important;
+
+        border-radius: 19px !important;
+
+        gap: 8px !important;
+    }
+
+    .brand-wrap {
+
+        gap: 9px;
+    }
+
+    .brand-logo {
+
+        width: 40px;
+
+        height: 40px;
+
+        border-radius: 13px;
+    }
+
+    .brand-logo svg {
+
+        width: 24px;
+
+        height: 24px;
+    }
+
+    .brand-name {
+
+        font-size: 21px;
+
+        letter-spacing: -0.8px;
+    }
+
+    #profile-btn {
+
+        min-width: 85px !important;
+
+        max-width: 46% !important;
+
+        min-height: 39px !important;
+
+        padding: 9px 11px !important;
+
+        gap: 6px !important;
+
+        font-size: 13px !important;
+
+        border-radius: 12px !important;
+    }
+
+    #profile-btn::before {
+
+        width: 17px;
+
+        height: 17px;
+
+        flex: 0 0 17px;
+    }
+
+    #profile-box {
+
+        padding: 18px !important;
+
+        border-radius: 19px !important;
+    }
+
+    #save-btn,
+    #cancel-btn {
+
+        padding: 11px 12px !important;
+
+        font-size: 14px !important;
+    }
+
+    #navigation {
+
+        min-height: 56px !important;
+
+        padding: 5px !important;
+
+        gap: 5px !important;
+
+        border-radius: 16px !important;
+    }
+
+    #navigation button.nav-btn {
+
+        min-height: 44px !important;
+
+        padding: 10px 8px !important;
+
+        gap: 7px !important;
+
+        font-size: 14px !important;
+
+        border-radius: 12px !important;
+    }
+
+    #navigation button.nav-btn::before {
+
+        width: 19px;
+
+        height: 19px;
+
+        flex: 0 0 19px;
+    }
+
+    #subject-grid {
+
+        grid-template-columns:
+            repeat(2, minmax(0, 1fr)) !important;
+
+        gap: 13px !important;
+
+        padding: 2px 0 5px !important;
+    }
+
+    button.subject-card {
+
+        min-height: 155px !important;
+
+        padding: 18px 10px !important;
+
+        border-radius: 20px !important;
+
+        font-size: 16px !important;
+
+        letter-spacing: -0.3px !important;
+    }
+
+    button.subject-card::before {
+
+        width: 65px !important;
+
+        height: 65px !important;
+
+        background-size: 34px 34px !important;
+
+        border-radius: 21px !important;
+
+        margin-bottom: 14px !important;
+    }
+
+    .detail-card {
+
+        min-height: 240px;
+
+        padding: 35px 18px;
+
+        border-radius: 21px;
+    }
+
+    .detail-icon {
+
+        width: 85px;
+
+        height: 85px;
+
+        border-radius: 27px;
+    }
+
+    .detail-icon svg {
+
+        width: 45px;
+
+        height: 45px;
+    }
+
+    .detail-name {
+
+        font-size: 24px;
+    }
+
+    #ranking-box {
+
+        padding: 15px !important;
+
+        border-radius: 20px !important;
+
+        gap: 16px !important;
+    }
+
+    #ranking-header {
+
+        gap: 9px !important;
+    }
+
+    #ranking-title {
+
+        flex: 1 1 155px !important;
+    }
+
+    .ranking-title-wrap {
+
+        gap: 9px;
+    }
+
+    .ranking-title-icon {
+
+        width: 36px;
+
+        height: 36px;
+
+        border-radius: 12px;
+    }
+
+    .ranking-title-icon svg {
+
+        width: 21px;
+
+        height: 21px;
+    }
+
+    .ranking-title-text {
+
+        font-size: 18px;
+
+        letter-spacing: -0.4px;
+    }
+
+    #refresh-btn {
+
+        max-width: 110px !important;
+
+        min-height: 39px !important;
+
+        padding: 9px 10px !important;
+
+        gap: 5px !important;
+
+        font-size: 12px !important;
+    }
+
+    #refresh-btn::before {
+
+        width: 16px;
+
+        height: 16px;
+
+        flex: 0 0 16px;
+    }
+
+    .rank-table {
+
+        border-radius: 15px;
+    }
+
+    .rank-row {
+
+        grid-template-columns:
+            37px
+            minmax(0, 1fr)
+            minmax(45px, 65px);
+
+        gap: 7px;
+
+        padding: 13px 9px;
+    }
+
+    .rank-head {
+
+        font-size: 12px;
+    }
+
+    .rank-position {
+
+        font-size: 13px;
+    }
+
+    .rank-user {
+
+        gap: 8px;
+    }
+
+    .rank-avatar {
+
+        width: 33px;
+
+        height: 33px;
+
+        border-radius: 11px;
+
+        font-size: 13px;
+    }
+
+    .rank-name {
+
+        font-size: 13px;
+    }
+
+    .rank-score {
+
+        font-size: 14px;
+    }
+
+    .rank-medal {
+
+        width: 28px;
+
+        height: 28px;
+    }
+
+    .rank-medal svg {
+
+        width: 27px;
+
+        height: 27px;
+    }
+
+    .you-badge {
+
+        margin-left: 3px;
+
+        padding: 3px 6px;
+
+        font-size: 9px;
+    }
+
+    .ai-disclaimer {
+
+        flex-direction: column;
+
+        gap: 7px;
+
+        padding: 16px 8px 6px;
+
+        margin-top: 2px;
+
+        font-size: 11.5px;
+
+        line-height: 1.75;
+    }
+
+    .ai-disclaimer svg {
+
+        width: 16px;
+
+        height: 16px;
+    }
+
+}
+
+
+/* ==========================================================
+   ĐIỆN THOẠI NHỎ
+========================================================== */
+
+@media screen and (max-width: 380px) {
+
+    .gradio-container {
+
+        padding: 10px !important;
+    }
+
+    .brand-name {
+
+        font-size: 18px;
+    }
+
+    .brand-logo {
+
+        width: 35px;
+
+        height: 35px;
+    }
+
+    .brand-logo svg {
+
+        width: 22px;
+
+        height: 22px;
+    }
+
+    #profile-btn {
+
+        min-width: 78px !important;
+
+        padding: 8px 9px !important;
+
+        font-size: 12px !important;
+    }
+
+    #navigation button.nav-btn {
+
+        font-size: 13px !important;
+
+        gap: 5px !important;
+    }
+
+    #subject-grid {
+
+        gap: 10px !important;
+    }
+
+    button.subject-card {
+
+        min-height: 140px !important;
+
+        padding: 15px 8px !important;
+
+        border-radius: 18px !important;
+
+        font-size: 15px !important;
+    }
+
+    button.subject-card::before {
+
+        width: 57px !important;
+
+        height: 57px !important;
+
+        background-size: 30px 30px !important;
+
+        border-radius: 18px !important;
+
+        margin-bottom: 12px !important;
+    }
+
+    .rank-avatar {
+
+        display: none;
+    }
+
+    .ranking-title-text {
+
+        font-size: 16px;
+    }
+
+    .ai-disclaimer {
+
+        font-size: 11px;
+
+        padding: 14px 6px 5px;
+    }
+
+}
+
+
+/* ==========================================================
+   MÀN HÌNH RẤT NHỎ
+========================================================== */
+
+@media screen and (max-width: 300px) {
+
+    #subject-grid {
+
+        grid-template-columns:
+            minmax(0, 1fr) !important;
+    }
+
+    .brand-logo {
+
+        display: none;
+    }
+
+    .rank-row {
+
+        grid-template-columns:
+            28px
+            minmax(0, 1fr)
+            45px;
+    }
+
+    #navigation button.nav-btn::before {
+
+        display: none;
+    }
+
+}
+
+
+/* ==========================================================
+   GIẢM CHUYỂN ĐỘNG THEO CÀI ĐẶT THIẾT BỊ
+========================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+
+    #app-shell *,
+    #app-shell *::before,
+    #app-shell *::after {
+
+        animation: none !important;
+
+        transition: none !important;
+    }
+
+    button.subject-card:hover,
+    button.subject-card:active,
+    button.subject-card:hover::before,
+    button.subject-card:active::before {
+
+        transform: none !important;
+    }
+
+}
+
+"""
+
+
+# ============================================================
+# 11. GẮN ICON SVG
+# ============================================================
+
+CUSTOM_CSS += f"""
+
+#app-shell {{
+
+    --profile-icon:
+        {svg_url(ICON_USER, "#5759DE")};
+
+    --book-icon:
+        {svg_url(ICON_BOOK, "#000000")};
+
+    --trophy-icon:
+        {svg_url(ICON_TROPHY, "#000000")};
+
+    --refresh-icon:
+        {svg_url(ICON_REFRESH, "#5759DE")};
+
+    --back-icon:
+        {svg_url(ICON_BACK, "#475569")};
+
+    --save-icon:
+        {svg_url(ICON_CHECK, "#FFFFFF")};
+}}
+
+"""
+
+
+for index, subject in enumerate(SUBJECTS):
+
+    CUSTOM_CSS += f"""
+
+    #subject-{subject["id"]} {{
+
+        --subject-color:
+            {subject["color"]};
+
+        --subject-soft:
+            {subject["soft"]};
+
+        --subject-glow:
+            {subject["glow"]};
+
+        --subject-icon:
+            {svg_url(subject["icon"], subject["color"])};
+
+        animation-delay:
+            {index * 0.045:.3f}s;
+    }}
+
+    """
+
+CUSTOM_CSS += """
+.hidden-bridge {
+    position: absolute !important;
+    left: -9999px !important;
+    width: 1px !important;
+    height: 1px !important;
+    overflow: hidden !important;
+}
+"""
+CUSTOM_CSS += """
+#password-input {
+    padding: 0 !important;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+}
+#password-input input {
+    padding: 15px 16px !important;
+    border: 1.5px solid #E5EAF2 !important;
+    border-radius: 14px !important;
+    background: #F8FAFC !important;
+    color: #202A3B !important;
+    font-size: 16px !important;
+    box-shadow: none !important;
+}
+#password-input input:focus {
+    background: white !important;
+    border-color: #818CF8 !important;
+    box-shadow: 0 0 0 4px #EEF2FF !important;
+}
+#password-input label,
+#password-input label span {
+    color: #475569 !important;
+    font-weight: 600 !important;
+}
+"""
+# ============================================================
+# 12. HTML LOGO
+# ============================================================
+
+BRAND_HTML = f"""
+
+<div class="brand-wrap">
+
+    <div class="brand-logo">
+
+        {make_svg(ICON_LOGO, "#FFFFFF", 28)}
+
+    </div>
+
+    <div class="brand-name">
+
+        Ôn <span>thi</span>
+
+    </div>
+
+</div>
+
+"""
+
+
+# ============================================================
+# 13. HTML HỒ SƠ
+# ============================================================
+
+PROFILE_HTML = """
+
+<div class="profile-title">
+
+    Hồ sơ cá nhân
+
+</div>
+
+"""
+
+
+# ============================================================
+# 14. HTML TIÊU ĐỀ XẾP HẠNG
+# ============================================================
+
+RANKING_TITLE_HTML = f"""
+
+<div class="ranking-title-wrap">
+
+    <div class="ranking-title-icon">
+
+        {make_svg(ICON_TROPHY, "#E9A121", 25)}
+
+    </div>
+
+    <div class="ranking-title-text">
+
+        Bảng xếp hạng
+
+    </div>
+
+</div>
+
+"""
+
+
+# ============================================================
+# 15. HTML THÔNG BÁO AI CUỐI TRANG
+# ============================================================
+
+AI_FOOTER_HTML = f"""
+
+<div class="ai-disclaimer" role="note">
+
+    {make_svg(ICON_INFO, "currentColor", 16)}
+
+    <span>
+
+        {escape_text(AI_NOTICE)}
+
+    </span>
+
+</div>
+
+"""
+
+
+# ============================================================
+# 16. HUY CHƯƠNG SVG
+# ============================================================
+
+def build_medal(position):
+
+    colors = {
+
+        1: {
+
+            "main": "#F5B832",
+
+            "light": "#FFE9A5",
+
+            "dark": "#DB910E",
+        },
+
+        2: {
+
+            "main": "#A7B6CC",
+
+            "light": "#E4EBF5",
+
+            "dark": "#7B8DA9",
+        },
+
+        3: {
+
+            "main": "#DF9562",
+
+            "light": "#FFE1CA",
+
+            "dark": "#B86A35",
+        },
+    }
+
+    if position not in colors:
+
+        return str(position)
+
+    color = colors[position]
+
+    return f"""
+
+    <div class="rank-medal">
+
+        <svg
+            xmlns="http://www.w3.org/2000/svg"
+            viewBox="0 0 36 36"
+            aria-label="Hạng {position}"
+        >
+
+            <path
+                d="M7 2h8l6 12-7 3Z"
+                fill="{color['main']}"
+            />
+
+            <path
+                d="M29 2h-8l-6 12 7 3Z"
+                fill="{color['dark']}"
+            />
+
+            <circle
+                cx="18"
+                cy="22"
+                r="12"
+                fill="{color['main']}"
+            />
+
+            <circle
+                cx="18"
+                cy="22"
+                r="9.2"
+                fill="{color['light']}"
+            />
+
+            <text
+                x="18"
+                y="26.5"
+                text-anchor="middle"
+                font-size="13"
+                font-weight="800"
+                fill="{color['dark']}"
+                font-family="Arial, sans-serif"
+            >
+
+                {position}
+
+            </text>
+
+        </svg>
+
+    </div>
+
+    """
+
+
+# ============================================================
+# 17. TẠO BẢNG XẾP HẠNG
+# ============================================================
+
+AVATAR_COLORS = [
+
+    ("#EAF2FF", "#3978F6"),
+
+    ("#E6F9F1", "#10A879"),
+
+    ("#F1EBFF", "#8957ED"),
+
+    ("#FDEAF3", "#E25393"),
+
+    ("#FFF4DF", "#D99021"),
+
+    ("#E2F8FC", "#089DBB"),
+
+    ("#FFECEC", "#EF6262"),
+
+]
+
+
+def build_ranking(current_uid="", users=None):
+
+    if users is None:
+
+        users = load_users()
+
+    if not users:
+
+        return f"""
+
+        <div class="rank-empty">
+
+            {make_svg(ICON_TROPHY, "#B1BDCF", 48)}
+
+            <div>Chưa có dữ liệu</div>
+
+        </div>
+
+        """
+
+    ranking = sorted(
+
+        users.items(),
+
+        key=lambda item: (
+
+            -get_score(item[1]),
+
+            str(
+                item[1].get("updated_at", "")
+            ),
+
+            item[0],
+
+        )
+    )
+
+    output = ["""
+
+    <div class="rank-table">
+
+        <div class="rank-row rank-head">
+
+            <div class="rank-center">
+
+                Hạng
+
+            </div>
+
+            <div>
+
+                Tên
+
+            </div>
+
+            <div class="rank-right">
+
+                Điểm
+
+            </div>
+
+        </div>
+
+    """]
+
+    for position, (uid, info) in enumerate(
+        ranking,
+        start=1
+    ):
+
+        name = clean_name(
+            info.get("name", "")
+        ) or "—"
+
+        display_name = escape_text(name)
+
+        score = get_score(info)
+
+        is_me = uid == current_uid
+
+        row_class = (
+            "rank-row rank-me"
+            if is_me
+            else "rank-row"
+        )
+
+        badge = (
+            '<span class="you-badge">Bạn</span>'
+            if is_me
+            else ""
+        )
+
+        rank_display = build_medal(position)
+
+        avatar_letter = escape_text(
+            name[0].upper()
+        )
+
+        color_index = sum(
+
+            ord(char)
+            for char in uid
+
+        ) % len(AVATAR_COLORS)
+
+        avatar_bg, avatar_color = AVATAR_COLORS[
+            color_index
+        ]
+
+        output.append(f"""
+
+        <div class="{row_class}">
+
+            <div class="rank-position">
+
+                {rank_display}
+
+            </div>
+
+            <div class="rank-user">
+
+                <div
+                    class="rank-avatar"
+                    style="
+                        background:{avatar_bg};
+                        color:{avatar_color};
+                    "
+                >
+
+                    {avatar_letter}
+
+                </div>
+
+                <div class="rank-name">
+
+                    {display_name}
+
+                    {badge}
+
+                </div>
+
+            </div>
+
+            <div class="rank-score">
+
+                {format_score(score)}
+
+            </div>
+
+        </div>
+
+        """)
+
+    output.append("</div>")
+
+    return "".join(output)
+
+
+# ============================================================
+# 18. CHI TIẾT MÔN HỌC
+# ============================================================
+
+def build_subject_detail(subject_id):
+
+    subject = SUBJECT_MAP[subject_id]
+    if subject_id in LESSON_FILES:
+        return build_lesson_frame(subject_id)
+    icon = make_svg(
+
+        subject["icon"],
+
+        subject["color"],
+
+        54
+
+    )
+
+    return f"""
+
+    <div
+        class="detail-card"
+        style="
+            --detail-soft:{subject['soft']};
+            --detail-color:{subject['color']};
+        "
+    >
+
+        <div class="detail-icon">
+
+            {icon}
+
+        </div>
+
+        <div class="detail-name">
+
+            {subject['name']}
+
+        </div>
+
+    </div>
+
+    """
+
+
+# ============================================================
+# 19. NHẬN DIỆN NGƯỜI DÙNG
+# ============================================================
+
+INIT_JS = """
+
+() => {
+
+    let uid = "";
+    let name = "";
+
+    try {
+
+        uid = localStorage.getItem(
+            "user_device_id"
+        ) || "";
+
+        if (!/^u_[a-zA-Z0-9_-]{6,100}$/.test(uid)) {
+
+            if (
+                window.crypto &&
+                typeof window.crypto.randomUUID === "function"
+            ) {
+
+                uid = "u_" +
+                    window.crypto.randomUUID()
+                    .replaceAll("-", "");
+
+            } else {
+
+                uid = "u_" +
+                    Math.random()
+                        .toString(36)
+                        .slice(2) +
+                    Date.now()
+                        .toString(36);
+            }
+
+            localStorage.setItem(
+                "user_device_id",
+                uid
+            );
+        }
+
+        name = localStorage.getItem(
+            "user_display_name"
+        ) || "";
+
+    } catch (error) {
+
+        console.warn(
+            "localStorage unavailable",
+            error
+        );
+    }
+
+    return [uid, name];
+}
+
+"""
+
+
+SAVE_LOCAL_JS = """
+
+(uid, name) => {
+
+    try {
+
+        if (uid) {
+
+            localStorage.setItem(
+                "user_device_id",
+                uid
+            );
+        }
+
+        if (name) {
+
+            localStorage.setItem(
+                "user_display_name",
+                name
+            );
+        }
+
+    } catch (error) {
+
+        console.warn(
+            "Cannot save local profile",
+            error
+        );
+    }
+
+    return [];
+}
+
+"""
+
+BRIDGE_JS = """
+() => {
+  if (window.__quizBridge) return;
+  window.__quizBridge = true;
+  window.addEventListener("message", (e) => {
+    if (e.origin !== window.location.origin) return;
+    const d = e.data;
+    if (!d || d.type !== "quiz-result") return;
+    const box = document.querySelector("#quiz-inbox textarea, #quiz-inbox input");
+    const btn = document.querySelector("#quiz-send");
+    if (!box || !btn) return;
+    box.value = JSON.stringify({subject: d.subject, score: d.score, t: Date.now()});
+    box.dispatchEvent(new Event("input", {bubbles: true}));
+    setTimeout(() => btn.click(), 150);
+  });
+}
+"""
+# ============================================================
+# 20. XỬ LÝ HỒ SƠ
+# ============================================================
+
+def profile_button_text(name):
+
+    name = clean_name(name)
+
+    if not name:
+
+        return "Hồ sơ"
+
+    if len(name) > 16:
+
+        return name[:15] + "…"
+
+    return name
+
+
+def initialize_user(uid, saved_name):
+
+    uid = normalize_uid(uid)
+
+    users = load_users()
+
+    name = ""
+
+    if uid in users:
+
+        name = clean_name(
+            users[uid].get("name", "")
+        )
+
+    suggested_name = (
+        name or clean_name(saved_name)[:30]
+    )
+
+    return (
+
+        uid,
+
+        name,
+
+        uid,
+
+        name,
+
+        profile_button_text(name),
+
+        suggested_name,
+
+        build_ranking(uid, users),
+
+    )
+
+
+def open_profile_editor(current_name, suggested_name):
+
+    return (
+
+        gr.update(visible=True),
+
+        current_name or suggested_name or "",
+
+    )
+
+
+def close_profile_editor():
+
+    return gr.update(visible=False)
+
+
+def save_profile(new_name, password, uid):
+
+    name = clean_name(new_name)
+    password = str(password or "")
+
+    if not name:
+        raise gr.Error("Vui lòng nhập tên.")
+
+    if len(name) > 30:
+        raise gr.Error("Tên không được vượt quá 30 ký tự.")
+
+    if len(password) < 4:
+        raise gr.Error("Mật khẩu cần ít nhất 4 ký tự.")
+
+    if len(password) > 50:
+        raise gr.Error("Mật khẩu không được vượt quá 50 ký tự.")
+
+    if not uid:
+        raise gr.Error("Vui lòng chờ hồ sơ tải xong.")
+
+    uid = normalize_uid(uid)
+
+    with file_lock:
+
+        users = read_users_unlocked()
+
+        now = current_time()
+
+        others = [
+            other for other, info in users.items()
+            if other != uid
+            and name_key(info.get("name", "")) == name_key(name)
+        ]
+
+        if others:
+
+            matched = next(
+                (
+                    other for other in others
+                    if check_password(users[other], password)
+                ),
+                None
+            )
+
+            if not matched:
+                raise gr.Error(
+                    "Tên này đã có người dùng. Nếu là bạn, hãy nhập "
+                    "đúng mật khẩu để đăng nhập. Nếu không, hãy chọn tên khác."
+                )
+
+            # Đăng nhập vào tài khoản cũ
+            old_uid = uid
+            uid = matched
+            name = clean_name(users[uid].get("name", name))
+
+            if old_uid in users and get_score(users[old_uid]) == 0:
+                del users[old_uid]
+
+            users[uid]["updated_at"] = now
+
+            message = "Đã đăng nhập."
+
+        else:
+
+            info = users.get(uid, {})
+
+            if info.get("pw_hash"):
+
+                if not check_password(info, password):
+                    raise gr.Error("Sai mật khẩu của tài khoản này.")
+
+                salt = info["pw_salt"]
+                digest = info["pw_hash"]
+
+            else:
+
+                salt, digest = make_password_hash(password)
+
+            users[uid] = {
+
+                **info,
+
+                "name": name,
+
+                "score": get_score(info),
+
+                "pw_salt": salt,
+
+                "pw_hash": digest,
+
+                "created_at": info.get("created_at", now),
+
+                "updated_at": now
+
+            }
+
+            message = "Đã lưu hồ sơ."
+
+        write_users_unlocked(users)
+
+    gr.Info(message)
+
+    return (
+        uid,
+        name,
+        uid,
+        name,
+        profile_button_text(name),
+        name,
+        gr.update(visible=False),
+        build_ranking(uid, users),
+        "",
+    )
+
+
+# ============================================================
+# 21. XỬ LÝ CHUYỂN TRANG
+# ============================================================
+def submit_score(payload, uid):
+    try:
+        data = json.loads(payload)
+        subject = data["subject"]
+        raw = float(data["score"])
+    except (TypeError, ValueError, KeyError):
+        return gr.update()
+
+    if subject not in LESSON_FILES or raw != raw:
+        return gr.update()
+
+    score = round(min(10.0, max(0.0, raw)), 2)
+
+    with file_lock:
+        users = read_users_unlocked()
+        info = users.get(uid)
+
+        if not info or not clean_name(info.get("name", "")):
+            raise gr.Error("Hãy đặt tên trong Hồ sơ trước, rồi làm lại bài.")
+
+        scores = info.get("scores")
+        if not isinstance(scores, dict):
+            scores = {}
+
+        old = float(scores.get(subject, 0))
+
+        if score > old:
+            scores[subject] = score
+            info["scores"] = scores
+            info["score"] = get_score(info)
+            info["updated_at"] = current_time()
+            write_users_unlocked(users)
+
+        best = max(old, score)
+
+    gr.Info(f"Điểm: {format_score(score)}/10 · Cao nhất: {format_score(best)}/10")
+
+    return build_ranking(uid, users)
+def navigation_button(active=False):
+
+    classes = ["nav-btn"]
+
+    if active:
+
+        classes.append("nav-active")
+
+    return gr.update(
+
+        variant="primary" if active else "secondary",
+
+        elem_classes=classes,
+
+    )
+
+
+def show_study_page():
+
+    return (
+
+        gr.update(visible=True),
+
+        gr.update(visible=False),
+
+        navigation_button(True),
+
+        navigation_button(False),
+
+    )
+
+
+def show_ranking_page(uid, current_name):
+
+    users = load_users()
+
+    name = current_name or ""
+
+    if uid in users:
+
+        name = clean_name(
+            users[uid].get("name", name)
+        )
+
+    return (
+
+        gr.update(visible=False),
+
+        gr.update(visible=True),
+
+        navigation_button(False),
+
+        navigation_button(True),
+
+        name,
+
+        profile_button_text(name),
+
+        build_ranking(uid, users),
+
+    )
+
+
+# ============================================================
+# 22. LÀM MỚI BẢNG XẾP HẠNG
+# ============================================================
+
+def refresh_ranking(uid, current_name):
+
+    users = load_users()
+
+    name = current_name or ""
+
+    if uid in users:
+
+        name = clean_name(
+            users[uid].get("name", name)
+        )
+
+    return (
+
+        name,
+
+        profile_button_text(name),
+
+        build_ranking(uid, users),
+
+    )
+
+
+# ============================================================
+# 23. XỬ LÝ MÔN HỌC
+# ============================================================
+
+def open_subject(subject_id):
+
+    if subject_id not in SUBJECT_MAP:
+
+        raise gr.Error(
+            "Không tìm thấy môn học."
+        )
+
+    return (
+
+        gr.update(visible=False),
+
+        gr.update(visible=True),
+
+        build_subject_detail(subject_id),
+
+    )
+
+
+def back_to_subjects():
+
+    return (
+
+        gr.update(visible=True),
+
+        gr.update(visible=False),
+
+        "",
+
+    )
+
+
+# ============================================================
+# 24. TẠO GIAO DIỆN GRADIO
+# ============================================================
+
+with gr.Blocks(
+
+    title="Ôn thi — Học tập & Xếp hạng"
+
+) as demo:
+
+
+    # --------------------------------------------------------
+    # TRẠNG THÁI NGƯỜI DÙNG
+    # --------------------------------------------------------
+
+    user_id_state = gr.State("")
+
+    user_name_state = gr.State("")
+
+    hidden_init_uid = gr.Textbox(
+
+        visible=False
+
+    )
+
+    hidden_init_name = gr.Textbox(
+
+        visible=False
+
+    )
+
+    browser_uid = gr.Textbox(
+
+        visible=False
+
+    )
+
+    browser_name = gr.Textbox(
+
+        visible=False
+
+    )
+    quiz_inbox = gr.Textbox(elem_id="quiz-inbox", elem_classes=["hidden-bridge"])
+    quiz_send = gr.Button("send", elem_id="quiz-send", elem_classes=["hidden-bridge"])
+
+    # --------------------------------------------------------
+    # BỐ CỤC CHÍNH
+    # --------------------------------------------------------
+
+    with gr.Column(
+
+        elem_id="app-shell"
+
+    ):
+
+
+        # ====================================================
+        # THANH TRÊN CÙNG
+        # ====================================================
+
+        with gr.Row(
+
+            elem_id="top-bar",
+
+            equal_height=False
+
+        ):
+
+            gr.HTML(
+
+                BRAND_HTML,
+
+                elem_id="brand",
+
+            )
+
+            profile_btn = gr.Button(
+
+                value="Hồ sơ",
+
+                elem_id="profile-btn",
+
+                variant="secondary",
+
+                min_width=0,
+
+                scale=0,
+
+            )
+
+
+        # ====================================================
+        # HỒ SƠ CÁ NHÂN
+        # ====================================================
+
+        with gr.Column(
+
+            visible=False,
+
+            elem_id="profile-box",
+
+        ) as profile_box:
+
+            gr.HTML(
+
+                PROFILE_HTML
+
+            )
+
+            name_input = gr.Textbox(
+
+                label="Tên hiển thị",
+
+                placeholder="Nhập tên của bạn",
+
+                lines=1,
+
+                max_lines=1,
+
+                elem_id="name-input",
+
+                interactive=True,
+
+            )
+            password_input = gr.Textbox(
+
+                label="Mật khẩu",
+
+                placeholder="Tạo mật khẩu (ít nhất 4 ký tự) hoặc nhập mật khẩu cũ",
+
+                type="password",
+
+                lines=1,
+
+                max_lines=1,
+
+                elem_id="password-input",
+
+                interactive=True,
+
+            )
+            with gr.Row(
+
+                elem_id="profile-actions"
+
+            ):
+
+                save_name_btn = gr.Button(
+
+                    value="Lưu",
+
+                    variant="primary",
+
+                    elem_id="save-btn",
+
+                    min_width=0,
+
+                    scale=2,
+
+                )
+
+                cancel_name_btn = gr.Button(
+
+                    value="Hủy",
+
+                    variant="secondary",
+
+                    elem_id="cancel-btn",
+
+                    min_width=0,
+
+                    scale=1,
+
+                )
+
+
+        # ====================================================
+        # THANH CHUYỂN TRANG
+        # ====================================================
+
+        with gr.Row(
+
+            elem_id="navigation",
+
+            equal_height=True,
+
+        ):
+
+            nav_study = gr.Button(
+
+                value="Học tập",
+
+                variant="primary",
+
+                elem_id="nav-study",
+
+                elem_classes=[
+
+                    "nav-btn",
+
+                    "nav-active"
+
+                ],
+
+                scale=1,
+
+                min_width=0,
+
+            )
+
+            nav_ranking = gr.Button(
+
+                value="Xếp hạng",
+
+                variant="secondary",
+
+                elem_id="nav-ranking",
+
+                elem_classes=[
+
+                    "nav-btn"
+
+                ],
+
+                scale=1,
+
+                min_width=0,
+
+            )
+
+
+        # ====================================================
+        # TRANG HỌC TẬP
+        # ====================================================
+
+        with gr.Column(
+
+            visible=True,
+
+            elem_id="study-page",
+
+        ) as study_page:
+
+
+            # ------------------------------------------------
+            # DANH SÁCH MÔN HỌC
+            # ------------------------------------------------
+
+            with gr.Column(
+
+                visible=True,
+
+                elem_id="study-view",
+
+            ) as study_grid_view:
+
+                subject_buttons = {}
+
+                with gr.Row(
+
+                    elem_id="subject-grid",
+
+                    equal_height=True,
+
+                ):
+
+                    for subject in SUBJECTS:
+
+                        subject_id = subject["id"]
+
+                        subject_buttons[subject_id] = gr.Button(
+
+                            value=subject["name"],
+
+                            elem_id=f"subject-{subject_id}",
+
+                            elem_classes=[
+
+                                "subject-card"
+
+                            ],
+
+                            variant="secondary",
+
+                            min_width=0,
+
+                            scale=1,
+
+                        )
+
+
+            # ------------------------------------------------
+            # CHI TIẾT MÔN HỌC
+            # ------------------------------------------------
+
+            with gr.Column(
+
+                visible=False,
+
+                elem_id="detail-view",
+
+            ) as study_detail_view:
+
+                back_btn = gr.Button(
+
+                    value="Quay lại",
+
+                    elem_id="back-btn",
+
+                    variant="secondary",
+
+                    min_width=0,
+
+                )
+
+                subject_detail_output = gr.HTML(
+
+                    value="",
+
+                    elem_id="subject-detail",
+
+                )
+
+
+        # ====================================================
+        # TRANG XẾP HẠNG
+        # ====================================================
+
+        with gr.Column(
+
+            visible=False,
+
+            elem_id="ranking-box",
+
+        ) as ranking_page:
+
+            with gr.Row(
+
+                elem_id="ranking-header",
+
+                equal_height=False,
+
+            ):
+
+                gr.HTML(
+
+                    RANKING_TITLE_HTML,
+
+                    elem_id="ranking-title",
+
+                )
+
+                refresh_btn = gr.Button(
+
+                    value="Làm mới",
+
+                    elem_id="refresh-btn",
+
+                    variant="secondary",
+
+                    min_width=0,
+
+                    scale=0,
+
+                )
+
+            ranking_output = gr.HTML(
+
+                value="",
+
+                elem_id="ranking-content",
+
+            )
+
+
+        # ====================================================
+        # THÔNG BÁO AI CUỐI TRANG
+        # Hiển thị ở cả Học tập và Xếp hạng
+        # ====================================================
+
+        gr.HTML(
+
+            AI_FOOTER_HTML,
+
+            elem_id="ai-footer",
+
+        )
+
+
+    # ========================================================
+    # 25. KHỞI TẠO NGƯỜI DÙNG
+    # ========================================================
+
+    init_event = demo.load(
+
+        fn=None,
+
+        inputs=None,
+
+        outputs=[
+
+            hidden_init_uid,
+
+            hidden_init_name,
+
+        ],
+
+        js=INIT_JS,
+
+        show_progress="hidden",
+
+    ).then(
+
+        fn=initialize_user,
+
+        inputs=[
+
+            hidden_init_uid,
+
+            hidden_init_name,
+
+        ],
+
+        outputs=[
+
+            user_id_state,
+
+            user_name_state,
+
+            browser_uid,
+
+            browser_name,
+
+            profile_btn,
+
+            name_input,
+
+            ranking_output,
+
+        ],
+
+        show_progress="hidden",
+
+    )
+
+
+    # Đồng bộ nhận diện trên trình duyệt
+
+    init_event.success(
+
+        fn=None,
+
+        inputs=[
+
+            browser_uid,
+
+            browser_name,
+
+        ],
+
+        outputs=None,
+
+        js=SAVE_LOCAL_JS,
+
+        show_progress="hidden",
+
+    )
+
+
+    # ========================================================
+    # 26. MỞ HỒ SƠ
+    # ========================================================
+
+    profile_btn.click(
+
+        fn=open_profile_editor,
+
+        inputs=[
+
+            user_name_state,
+
+            name_input,
+
+        ],
+
+        outputs=[
+
+            profile_box,
+
+            name_input,
+
+        ],
+
+        show_progress="hidden",
+
+    )
+
+
+    # ========================================================
+    # 27. ĐÓNG HỒ SƠ
+    # ========================================================
+
+    cancel_name_btn.click(
+
+        fn=close_profile_editor,
+
+        inputs=None,
+
+        outputs=profile_box,
+
+        show_progress="hidden",
+
+    )
+
+
+    # ========================================================
+    # 28. LƯU HỒ SƠ
+    # ========================================================
+
+    save_event = gr.on(
+
+        triggers=[
+            save_name_btn.click,
+            name_input.submit,
+            password_input.submit,
+        ],
+
+        fn=save_profile,
+
+        inputs=[
+            name_input,
+            password_input,
+            user_id_state,
+        ],
+
+        outputs=[
+            user_id_state,
+            user_name_state,
+            browser_uid,
+            browser_name,
+            profile_btn,
+            name_input,
+            profile_box,
+            ranking_output,
+            password_input,
+        ],
+
+        show_progress="hidden",
+
+        concurrency_limit=1,
+
+    )
+
+
+    # Chỉ lưu localStorage sau khi Drive lưu thành công
+
+    save_event.success(
+
+        fn=None,
+
+        inputs=[
+
+            browser_uid,
+
+            browser_name,
+
+        ],
+
+        outputs=None,
+
+        js=SAVE_LOCAL_JS,
+
+        show_progress="hidden",
+
+    )
+
+
+    # ========================================================
+    # 29. CHUYỂN SANG HỌC TẬP
+    # ========================================================
+
+    nav_study.click(
+
+        fn=show_study_page,
+
+        inputs=None,
+
+        outputs=[
+
+            study_page,
+
+            ranking_page,
+
+            nav_study,
+
+            nav_ranking,
+
+        ],
+
+        show_progress="hidden",
+
+    )
+
+
+    # ========================================================
+    # 30. CHUYỂN SANG XẾP HẠNG
+    # ========================================================
+
+    nav_ranking.click(
+
+        fn=show_ranking_page,
+
+        inputs=[
+
+            user_id_state,
+
+            user_name_state,
+
+        ],
+
+        outputs=[
+
+            study_page,
+
+            ranking_page,
+
+            nav_study,
+
+            nav_ranking,
+
+            user_name_state,
+
+            profile_btn,
+
+            ranking_output,
+
+        ],
+
+        show_progress="hidden",
+
+    )
+
+
+    # ========================================================
+    # 31. LÀM MỚI XẾP HẠNG
+    # ========================================================
+
+    refresh_btn.click(
+
+        fn=refresh_ranking,
+
+        inputs=[
+
+            user_id_state,
+
+            user_name_state,
+
+        ],
+
+        outputs=[
+
+            user_name_state,
+
+            profile_btn,
+
+            ranking_output,
+
+        ],
+
+        show_progress="hidden",
+
+    )
+
+
+    # ========================================================
+    # 32. CHỌN MÔN HỌC
+    # ========================================================
+
+    for subject in SUBJECTS:
+
+        subject_id = subject["id"]
+
+        subject_buttons[subject_id].click(
+
+            fn=partial(
+
+                open_subject,
+
+                subject_id,
+
+            ),
+
+            inputs=None,
+
+            outputs=[
+
+                study_grid_view,
+
+                study_detail_view,
+
+                subject_detail_output,
+
+            ],
+
+            show_progress="hidden",
+
+        )
+
+
+    # ========================================================
+    # 33. QUAY LẠI DANH SÁCH MÔN HỌC
+    # ========================================================
+
+    back_btn.click(
+
+        fn=back_to_subjects,
+
+        inputs=None,
+
+        outputs=[
+
+            study_grid_view,
+
+            study_detail_view,
+
+            subject_detail_output,
+
+        ],
+
+        show_progress="hidden",
+
+    )
+
+    quiz_send.click(
+        fn=submit_score,
+        inputs=[quiz_inbox, user_id_state],
+        outputs=[ranking_output],
+        show_progress="hidden",
+        concurrency_limit=1,
+    )
+
+    demo.load(fn=None, inputs=None, outputs=None, js=BRIDGE_JS)
+# ============================================================
+# 34. KHỞI CHẠY ỨNG DỤNG
+# ============================================================
+
+print()
+print("════════════════════════════════════════")
+print("🎓 STUDYHUB")
+print("════════════════════════════════════════")
+print("✅ Đã khởi tạo giao diện")
+print("📚 Số môn học:", len(SUBJECTS))
+print("📁 Dữ liệu:", USERS_FILE)
+print("🚀 Đang tạo đường dẫn truy cập...")
+print("════════════════════════════════════════")
+print()
+
+
+demo.queue(
+
+    default_concurrency_limit=8,
+
+    max_size=100,
+
+)
+
+
+# ============================================================
+# CẤU HÌNH KHỞI CHẠY
+# ============================================================
+
+launch_options = {
+
+    "share": True,
+
+    "inline": False,
+
+    "debug": True,
+
+    "css": CUSTOM_CSS,
+
+    "theme": gr.themes.Soft(
+
+        primary_hue="indigo",
+
+        secondary_hue="violet",
+
+        neutral_hue="slate",
+
+        radius_size="lg",
+
+    ),
+
+    "blocked_paths": [
+
+        os.path.abspath(DRIVE_DIR)
+
+    ],
+
+    "show_error": False,
+
+}
+
+
+# Ẩn thanh công cụ mặc định nếu phiên bản Gradio hỗ trợ
+
+if "footer_links" in inspect.signature(
+    demo.launch
+).parameters:
+
+    launch_options["footer_links"] = []
+
+
+demo.launch(**launch_options)

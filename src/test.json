@@ -1,0 +1,1045 @@
+{
+ "qs": [
+  {
+   "part": 0,
+   "text": "Choose the word whose underlined part is pronounced differently from the others.",
+   "options": [
+    "divi~s~ion",
+    "in~s~urance",
+    "~sh~ake",
+    "~sh~ow"
+   ],
+   "answer": "divi~s~ion",
+   "passage": -1,
+   "sign": 0
+  },
+  {
+   "part": 0,
+   "text": "Choose the word whose underlined part is pronounced differently from the others.",
+   "options": [
+    "pea~c~eful",
+    "so~c~ial",
+    "spe~c~ial",
+    "an~c~ient"
+   ],
+   "answer": "spe~c~ial",
+   "passage": -1,
+   "sign": 0
+  },
+  {
+   "part": 0,
+   "text": "Choose the word whose underlined part is pronounced differently from the others.",
+   "options": [
+    "w~a~tch",
+    "t~a~lk",
+    "sm~a~ll",
+    "~a~lmost"
+   ],
+   "answer": "w~a~tch",
+   "passage": -1,
+   "sign": 0
+  },
+  {
+   "part": 0,
+   "text": "Choose the word whose underlined part is pronounced differently from the others.",
+   "options": [
+    "~au~tumn",
+    "~au~thor",
+    "d~au~ghter",
+    "l~au~gh"
+   ],
+   "answer": "l~au~gh",
+   "passage": -1,
+   "sign": 0
+  },
+  {
+   "part": 0,
+   "text": "Choose the word whose underlined part is pronounced differently from the others.",
+   "options": [
+    "~ch~oose",
+    "~ch~eck",
+    "~ch~ord",
+    "~ch~eap"
+   ],
+   "answer": "~ch~ord",
+   "passage": -1,
+   "sign": 0
+  },
+  {
+   "part": 0,
+   "text": "Choose the word whose underlined part is pronounced differently from the others.",
+   "options": [
+    "s~ch~ool",
+    "s~ch~olar",
+    "~ch~aracter",
+    "~ch~eese"
+   ],
+   "answer": "~ch~eese",
+   "passage": -1,
+   "sign": 0
+  },
+  {
+   "part": 0,
+   "text": "Choose the word that has a different stress pattern.",
+   "options": [
+    "anthem",
+    "artist",
+    "affect",
+    "colour"
+   ],
+   "answer": "affect",
+   "passage": -1,
+   "sign": 0
+  },
+  {
+   "part": 0,
+   "text": "Choose the word that has a different stress pattern.",
+   "options": [
+    "carpenter",
+    "celebrate",
+    "exhibit",
+    "educate"
+   ],
+   "answer": "exhibit",
+   "passage": -1,
+   "sign": 0
+  },
+  {
+   "part": 0,
+   "text": "Choose the word that has a different stress pattern.",
+   "options": [
+    "prepare",
+    "tofu",
+    "mineral",
+    "melon"
+   ],
+   "answer": "prepare",
+   "passage": -1,
+   "sign": 0
+  },
+  {
+   "part": 0,
+   "text": "Choose the word that has a different stress pattern.",
+   "options": [
+    "order",
+    "ingredient",
+    "winter",
+    "noodle"
+   ],
+   "answer": "ingredient",
+   "passage": -1,
+   "sign": 0
+  },
+  {
+   "part": 0,
+   "text": "Choose the word that has a different stress pattern.",
+   "options": [
+    "cultural",
+    "engineer",
+    "challenge",
+    "beautiful"
+   ],
+   "answer": "engineer",
+   "passage": -1,
+   "sign": 0
+  },
+  {
+   "part": 0,
+   "text": "Choose the word that has a different stress pattern.",
+   "options": [
+    "Saturday",
+    "January",
+    "condition",
+    "cinema"
+   ],
+   "answer": "condition",
+   "passage": -1,
+   "sign": 0
+  },
+  {
+   "part": 1,
+   "text": "\"Tien Quan Ca\" is Vietnam's national ____.",
+   "options": [
+    "festival",
+    "anthem",
+    "song",
+    "performance"
+   ],
+   "answer": "anthem",
+   "passage": -1,
+   "sign": 0
+  },
+  {
+   "part": 1,
+   "text": "Mike likes taking photos very much. His ____ is very good.",
+   "options": [
+    "drawing",
+    "painting",
+    "photography",
+    "performance"
+   ],
+   "answer": "photography",
+   "passage": -1,
+   "sign": 0
+  },
+  {
+   "part": 1,
+   "text": "The violin is Jane's. It's her favourite ____.",
+   "options": [
+    "musical instrument",
+    "national anthem",
+    "folk music",
+    "pop music"
+   ],
+   "answer": "musical instrument",
+   "passage": -1,
+   "sign": 0
+  },
+  {
+   "part": 1,
+   "text": "The orchestra will perform its final ____ of the season tomorrow.",
+   "options": [
+    "concert",
+    "painting",
+    "portrait",
+    "exhibition"
+   ],
+   "answer": "concert",
+   "passage": -1,
+   "sign": 0
+  },
+  {
+   "part": 1,
+   "text": "I like orange juice, ____ your sister.",
+   "options": [
+    "like",
+    "as",
+    "with",
+    "from"
+   ],
+   "answer": "like",
+   "passage": -1,
+   "sign": 0
+  },
+  {
+   "part": 1,
+   "text": "Her idea is different ____ her friend’s.",
+   "options": [
+    "as",
+    "to",
+    "same",
+    "from"
+   ],
+   "answer": "from",
+   "passage": -1,
+   "sign": 0
+  },
+  {
+   "part": 1,
+   "text": "She is as beautiful ____ her mother.",
+   "options": [
+    "different",
+    "so",
+    "as",
+    "like"
+   ],
+   "answer": "as",
+   "passage": -1,
+   "sign": 0
+  },
+  {
+   "part": 1,
+   "text": "She is ____ active as her sister.",
+   "options": [
+    "not to",
+    "not as",
+    "not like",
+    "not the same"
+   ],
+   "answer": "not as",
+   "passage": -1,
+   "sign": 0
+  },
+  {
+   "part": 1,
+   "text": "The film is not ____ the story.",
+   "options": [
+    "as interesting as",
+    "as interesting",
+    "interesting as",
+    "interesting from"
+   ],
+   "answer": "as interesting as",
+   "passage": -1,
+   "sign": 0
+  },
+  {
+   "part": 1,
+   "text": "“Let’s go to the puppet show this Saturday evening.” “____“",
+   "options": [
+    "That’s a good idea.",
+    "I don’t like it.",
+    "What is it?",
+    "Of course, not."
+   ],
+   "answer": "That’s a good idea.",
+   "passage": -1,
+   "sign": 0
+  },
+  {
+   "part": 1,
+   "text": "My favourite ____ is “bún bò”.",
+   "options": [
+    "dish",
+    "chicken",
+    "biscuits",
+    "“bánh xèo”"
+   ],
+   "answer": "dish",
+   "passage": -1,
+   "sign": 0
+  },
+  {
+   "part": 1,
+   "text": "Pour two ____ of water in the pot and boil.",
+   "options": [
+    "dishes",
+    "cups",
+    "litres",
+    "glasses"
+   ],
+   "answer": "litres",
+   "passage": -1,
+   "sign": 0
+  },
+  {
+   "part": 1,
+   "text": "She wants to buy a ____ of tomatoes and two cabbages.",
+   "options": [
+    "litre",
+    "bottle",
+    "glass",
+    "kilo"
+   ],
+   "answer": "kilo",
+   "passage": -1,
+   "sign": 0
+  },
+  {
+   "part": 1,
+   "text": "The ____ for beef noodle soup is made by stewing beef bones in a large pot.",
+   "options": [
+    "sauce",
+    "broth",
+    "sausage",
+    "butter"
+   ],
+   "answer": "broth",
+   "passage": -1,
+   "sign": 0
+  },
+  {
+   "part": 1,
+   "text": "I have two ____ of sugar and 200 grams of flour.",
+   "options": [
+    "tablespoons",
+    "cans",
+    "ingredients",
+    "forks"
+   ],
+   "answer": "tablespoons",
+   "passage": -1,
+   "sign": 0
+  },
+  {
+   "part": 1,
+   "text": "Does she have ____ brothers or sisters?",
+   "options": [
+    "lots",
+    "some",
+    "any",
+    "a lot"
+   ],
+   "answer": "any",
+   "passage": -1,
+   "sign": 0
+  },
+  {
+   "part": 1,
+   "text": "Did she put a ____ of books on the shelf?",
+   "options": [
+    "lot",
+    "lots",
+    "many",
+    "some"
+   ],
+   "answer": "lot",
+   "passage": -1,
+   "sign": 0
+  },
+  {
+   "part": 1,
+   "text": "Tu: \"How much is a bottle of mineral water? \"Long: “____”",
+   "options": [
+    "They're 50,000 dong.",
+    "It's 5,000 dong.",
+    "I like lemonade.",
+    "That’s too expensive."
+   ],
+   "answer": "It's 5,000 dong.",
+   "passage": -1,
+   "sign": 0
+  },
+  {
+   "part": 1,
+   "text": "Thanh: \"This apple pie you've made is tasty.\" Duy: “____”",
+   "options": [
+    "OK.",
+    "Amazing!",
+    "I'm glad you like it.",
+    "I feel like eating it."
+   ],
+   "answer": "I'm glad you like it.",
+   "passage": -1,
+   "sign": 0
+  },
+  {
+   "part": 1,
+   "text": "Mary is Lan’s ____. They are in the same class.",
+   "options": [
+    "teacher",
+    "daughter",
+    "student",
+    "classmate"
+   ],
+   "answer": "classmate",
+   "passage": -1,
+   "sign": 0
+  },
+  {
+   "part": 1,
+   "text": "Everyone should bring the necessary equipment for camping in the ____.",
+   "options": [
+    "staffroom",
+    "neighbourhood",
+    "playground",
+    "mountains"
+   ],
+   "answer": "mountains",
+   "passage": -1,
+   "sign": 0
+  },
+  {
+   "part": 1,
+   "text": "You have to take an entrance ____ to study at this school.",
+   "options": [
+    "subject",
+    "course",
+    "term",
+    "examination"
+   ],
+   "answer": "examination",
+   "passage": -1,
+   "sign": 0
+  },
+  {
+   "part": 1,
+   "text": "We are in the ____. We are doing scientific tests.",
+   "options": [
+    "laboratory",
+    "garden",
+    "classroom",
+    "gym"
+   ],
+   "answer": "laboratory",
+   "passage": -1,
+   "sign": 0
+  },
+  {
+   "part": 1,
+   "text": "He always visits his old teachers ____ Teacher’s Day.",
+   "options": [
+    "at",
+    "on",
+    "in",
+    "to"
+   ],
+   "answer": "on",
+   "passage": -1,
+   "sign": 0
+  },
+  {
+   "part": 1,
+   "text": "The class starts ____ 7:30 a.m.",
+   "options": [
+    "in",
+    "at",
+    "to",
+    "on"
+   ],
+   "answer": "at",
+   "passage": -1,
+   "sign": 0
+  },
+  {
+   "part": 1,
+   "text": "The children are playing ____ the garden.",
+   "options": [
+    "on",
+    "between",
+    "in",
+    "to"
+   ],
+   "answer": "in",
+   "passage": -1,
+   "sign": 0
+  },
+  {
+   "part": 2,
+   "text": "Choose the best answer for blank (1).",
+   "options": [
+    "use to",
+    "used to",
+    "are",
+    "did"
+   ],
+   "answer": "used to",
+   "passage": 0,
+   "sign": 0
+  },
+  {
+   "part": 2,
+   "text": "Choose the best answer for blank (2).",
+   "options": [
+    "sight",
+    "view",
+    "show",
+    "thing"
+   ],
+   "answer": "sight",
+   "passage": 0,
+   "sign": 0
+  },
+  {
+   "part": 2,
+   "text": "Choose the best answer for blank (3).",
+   "options": [
+    "help",
+    "treat",
+    "stop",
+    "find"
+   ],
+   "answer": "treat",
+   "passage": 0,
+   "sign": 0
+  },
+  {
+   "part": 2,
+   "text": "Choose the best answer for blank (4).",
+   "options": [
+    "if",
+    "because",
+    "unless",
+    "when"
+   ],
+   "answer": "unless",
+   "passage": 0,
+   "sign": 0
+  },
+  {
+   "part": 2,
+   "text": "Choose the best answer for blank (5).",
+   "options": [
+    "group",
+    "collection",
+    "crowd",
+    "team"
+   ],
+   "answer": "crowd",
+   "passage": 0,
+   "sign": 0
+  },
+  {
+   "part": 2,
+   "text": "Choose the best answer for blank (6).",
+   "options": [
+    "for",
+    "from",
+    "to",
+    "with"
+   ],
+   "answer": "from",
+   "passage": 0,
+   "sign": 0
+  },
+  {
+   "part": 2,
+   "text": "Choose the best answer for blank (1).",
+   "options": [
+    "most",
+    "the most",
+    "best",
+    "the best"
+   ],
+   "answer": "most",
+   "passage": 1,
+   "sign": 0
+  },
+  {
+   "part": 2,
+   "text": "Choose the best answer for blank (2).",
+   "options": [
+    "cooked",
+    "made",
+    "served",
+    "tried"
+   ],
+   "answer": "served",
+   "passage": 1,
+   "sign": 0
+  },
+  {
+   "part": 2,
+   "text": "Choose the best answer for blank (3).",
+   "options": [
+    "bottle",
+    "pot",
+    "bar",
+    "basket"
+   ],
+   "answer": "basket",
+   "passage": 1,
+   "sign": 0
+  },
+  {
+   "part": 2,
+   "text": "Choose the best answer for blank (4).",
+   "options": [
+    "simple",
+    "comfort",
+    "specially",
+    "unique"
+   ],
+   "answer": "unique",
+   "passage": 1,
+   "sign": 0
+  },
+  {
+   "part": 2,
+   "text": "Choose the best answer for blank (5).",
+   "options": [
+    "pieces",
+    "rolls",
+    "halves",
+    "slices"
+   ],
+   "answer": "rolls",
+   "passage": 1,
+   "sign": 0
+  },
+  {
+   "part": 2,
+   "text": "Choose the best answer for blank (6).",
+   "options": [
+    "out",
+    "in",
+    "towards",
+    "along"
+   ],
+   "answer": "out",
+   "passage": 1,
+   "sign": 0
+  },
+  {
+   "part": 2,
+   "text": "Vietnamese water puppetry is a unique form of traditional folk art.",
+   "options": [
+    "TRUE",
+    "FALSE"
+   ],
+   "answer": "TRUE",
+   "passage": 2,
+   "sign": 0
+  },
+  {
+   "part": 2,
+   "text": "The puppeteers stand in front of the audience during the performances.",
+   "options": [
+    "TRUE",
+    "FALSE"
+   ],
+   "answer": "FALSE",
+   "passage": 2,
+   "sign": 0
+  },
+  {
+   "part": 2,
+   "text": "All the puppets are made of fig wood and then carved and painted.",
+   "options": [
+    "TRUE",
+    "FALSE"
+   ],
+   "answer": "TRUE",
+   "passage": 2,
+   "sign": 0
+  },
+  {
+   "part": 2,
+   "text": "Foreign audiences cannot enjoy water puppet shows because they don't understand Vietnamese.",
+   "options": [
+    "TRUE",
+    "FALSE"
+   ],
+   "answer": "FALSE",
+   "passage": 2,
+   "sign": 0
+  },
+  {
+   "part": 2,
+   "text": "What do the themes of water puppet shows mainly focus on?",
+   "options": [
+    "The daily life of farmers and Vietnamese spiritual life.",
+    "The history of other countries.",
+    "The modern life of young Vietnamese people.",
+    "The daily activities of foreign tourists."
+   ],
+   "answer": "The daily life of farmers and Vietnamese spiritual life.",
+   "passage": 2,
+   "sign": 0
+  },
+  {
+   "part": 2,
+   "text": "Where is Thang Long Water Puppet Theatre located?",
+   "options": [
+    "On Dinh Tien Hoang Street, near Hoan Kiem Lake.",
+    "On Nguyen Trai Street, near Hoan Kiem Lake.",
+    "On Dinh Tien Hoang Street, near the Red River.",
+    "On Tran Hung Dao Street, near the Red River."
+   ],
+   "answer": "On Dinh Tien Hoang Street, near Hoan Kiem Lake.",
+   "passage": 2,
+   "sign": 0
+  },
+  {
+   "part": 2,
+   "text": "Vietnamese food culture is different in the three regions of the country.",
+   "options": [
+    "TRUE",
+    "FALSE"
+   ],
+   "answer": "TRUE",
+   "passage": 3,
+   "sign": 0
+  },
+  {
+   "part": 2,
+   "text": "Northern Vietnamese food is famous for its spicy flavours.",
+   "options": [
+    "TRUE",
+    "FALSE"
+   ],
+   "answer": "FALSE",
+   "passage": 3,
+   "sign": 0
+  },
+  {
+   "part": 2,
+   "text": "Central Vietnamese people often use chili peppers and shrimp sauces in their dishes.",
+   "options": [
+    "TRUE",
+    "FALSE"
+   ],
+   "answer": "TRUE",
+   "passage": 3,
+   "sign": 0
+  },
+  {
+   "part": 2,
+   "text": "Southerners rarely add sugar to their traditional dishes.",
+   "options": [
+    "TRUE",
+    "FALSE"
+   ],
+   "answer": "FALSE",
+   "passage": 3,
+   "sign": 0
+  },
+  {
+   "part": 2,
+   "text": "Why does Southern Vietnam have ideal conditions for growing different kinds of fruit and vegetables?.",
+   "options": [
+    "Because it has warm weather and fertile soil.",
+    "Because it has cold weather and dry soil.",
+    "Because people use a lot of sugar in their food.",
+    "Because it has many famous traditional dishes."
+   ],
+   "answer": "Because it has warm weather and fertile soil.",
+   "passage": 3,
+   "sign": 0
+  },
+  {
+   "part": 2,
+   "text": "Which of the following dishes is typical of Central Vietnamese cuisine?",
+   "options": [
+    "Pho.",
+    "Bun Cha.",
+    "Bun Bo Hue.",
+    "Bun Mam."
+   ],
+   "answer": "Bun Bo Hue.",
+   "passage": 3,
+   "sign": 0
+  },
+  {
+   "part": 3,
+   "text": "The photograph will be on ____ until the end of the month.(exhibit)",
+   "options": [],
+   "answer": "exhibition",
+   "passage": -1,
+   "sign": 0
+  },
+  {
+   "part": 3,
+   "text": "She’s a professional ____. (photograph)",
+   "options": [],
+   "answer": "photographer",
+   "passage": -1,
+   "sign": 0
+  },
+  {
+   "part": 3,
+   "text": "We took the children to a ____ show.(puppetry)",
+   "options": [],
+   "answer": "puppet",
+   "passage": -1,
+   "sign": 0
+  },
+  {
+   "part": 3,
+   "text": "He is a famous ____. I usually hear some of his wonderful songs when I relax. (music)",
+   "options": [],
+   "answer": "musician",
+   "passage": -1,
+   "sign": 0
+  },
+  {
+   "part": 3,
+   "text": "It was so ____ when I tried eating sticky rice at the first time. (taste)",
+   "options": [],
+   "answer": "tasty",
+   "passage": -1,
+   "sign": 0
+  },
+  {
+   "part": 3,
+   "text": "Viet Nam cuisine has a ____ of unique foods from different areas. (variable)",
+   "options": [],
+   "answer": "variety",
+   "passage": -1,
+   "sign": 0
+  },
+  {
+   "part": 3,
+   "text": "The soup had a very ____ taste. (salt)",
+   "options": [],
+   "answer": "salty",
+   "passage": -1,
+   "sign": 0
+  },
+  {
+   "part": 3,
+   "text": "The pineapple was sweet and ____. (juice)",
+   "options": [],
+   "answer": "juicy",
+   "passage": -1,
+   "sign": 0
+  },
+  {
+   "part": 3,
+   "text": "Meat and fish are ____ used in all Vietnamese cooking. (common)",
+   "options": [],
+   "answer": "commonly",
+   "passage": -1,
+   "sign": 0
+  },
+  {
+   "part": 3,
+   "text": "He completed his exams ____ and won a scholarship to study abroad. (succeed)",
+   "options": [],
+   "answer": "successfully",
+   "passage": -1,
+   "sign": 0
+  },
+  {
+   "part": 3,
+   "text": "He is ____ about his sister's performance because she was sick yesterday. (anxiety)",
+   "options": [],
+   "answer": "anxious",
+   "passage": -1,
+   "sign": 0
+  },
+  {
+   "part": 3,
+   "text": "He took an ____ last week. His result was very good. (examiner)",
+   "options": [],
+   "answer": "examination",
+   "passage": -1,
+   "sign": 0
+  },
+  {
+   "part": 4,
+   "text": "My hair is short. Your hair is long.   (as … as)\n→ My hair isn’t ____.",
+   "options": [],
+   "answer": "as long as your hair.",
+   "passage": -1,
+   "sign": 0
+  },
+  {
+   "part": 4,
+   "text": "She likes swimming. Her friend likes playing chess.   (different from)\n→ Her hobby is ____.",
+   "options": [],
+   "answer": "different from her friend's hobby.",
+   "passage": -1,
+   "sign": 0
+  },
+  {
+   "part": 4,
+   "text": "He looks handsome. His father looks handsome.   (like)\n→ He looks ____.",
+   "options": [],
+   "answer": "like his father.",
+   "passage": -1,
+   "sign": 0
+  },
+  {
+   "part": 4,
+   "text": "I like salad best.\n→ Salad ____.",
+   "options": [],
+   "answer": "is my favorite food.",
+   "passage": -1,
+   "sign": 0
+  },
+  {
+   "part": 4,
+   "text": "The market does not have any carrots.\n→ There ____.",
+   "options": [],
+   "answer": "aren't any carrots in the market.",
+   "passage": -1,
+   "sign": 0
+  },
+  {
+   "part": 4,
+   "text": "How many kilos of rice would you like?\n→ How many ____.",
+   "options": [],
+   "answer": "do you want?",
+   "passage": -1,
+   "sign": 0
+  },
+  {
+   "part": 4,
+   "text": "There are some bananas on the table.\n→ The table has ____.",
+   "options": [],
+   "answer": "some bananas.",
+   "passage": -1,
+   "sign": 0
+  },
+  {
+   "part": 4,
+   "text": "Mr. Hung is a safe driver. (safely)\n→Mr. Hung ____.",
+   "options": [],
+   "answer": "drives very safely.",
+   "passage": -1,
+   "sign": 0
+  },
+  {
+   "part": 5,
+   "text": "What does the sign say?",
+   "options": [
+    "Your camera may be robbed",
+    "It is easy to damage your camera in this area.",
+    "No taking photos here",
+    "Taking care of your camera."
+   ],
+   "answer": "No taking photos here",
+   "passage": -1,
+   "sign": 1
+  },
+  {
+   "part": 5,
+   "text": "What does the sign say?",
+   "options": [
+    "Danger",
+    "Stop",
+    "Slow down",
+    "Stay away"
+   ],
+   "answer": "Danger",
+   "passage": -1,
+   "sign": 2
+  },
+  {
+   "part": 5,
+   "text": "What does the sign say?",
+   "options": [
+    "No pets",
+    "No trapping of animals",
+    "No birds",
+    "No camping area"
+   ],
+   "answer": "No trapping of animals",
+   "passage": -1,
+   "sign": 3
+  },
+  {
+   "part": 5,
+   "text": "What does the sign say?",
+   "options": [
+    "Playground sign",
+    "No parking sign",
+    "Parking available",
+    "Private road ahead sign"
+   ],
+   "answer": "Parking available",
+   "passage": -1,
+   "sign": 4
+  },
+  {
+   "part": 6,
+   "text": "To write my essay, I had to search for facts from a reliable ____",
+   "options": [],
+   "answer": "source of information",
+   "passage": 4,
+   "sign": 0
+  },
+  {
+   "part": 6,
+   "text": "We need ____ about the contest to decide whether or not to participate.",
+   "options": [],
+   "answer": "more detailed information",
+   "passage": 4,
+   "sign": 0
+  },
+  {
+   "part": 6,
+   "text": "You should never share your ____ with strangers on the Internet.",
+   "options": [],
+   "answer": "personal information",
+   "passage": 4,
+   "sign": 0
+  },
+  {
+   "part": 6,
+   "text": "I need one more ____ to complete the registration form.",
+   "options": [],
+   "answer": "piece of information",
+   "passage": 4,
+   "sign": 0
+  }
+ ],
+ "passages": [
+  "Pavement Artists in London\nArtists who draw pictures on the pavement with chalk (1) ____ be a common (2) ____ in London, but there are only a few left now. Sometimes the pictures are very good. This is proved by the fact that one of the artists’ favourite tricks is to draw a five-pound note and see a lot of people trying to pick it up. The police usually (3) ____ pavement artists kindly and there is nothing in the law against drawing on the pavement (4) ____ the artist is so good that he gets a large (5) ____ around him and this prevents other people (6) ____ passing freely along the street.",
+  "Bun Cha – A Famous Vietnamese Dish\nPho might be Vietnam’s (1) ____ famous dish, but bun cha is the top choice when it comes to lunchtime in Hanoi. It doesn’t matter if you eat bun cha in a restaurant or a small cart on the street, you will be (2) ____ by a plate of vermicelli (bun), a bowl of broth with grilled pork and a (3) ____ of fresh herbs. The vermicelli and fresh herbs are pretty common in a Vietnamese restaurant. The broth and the pork are the ones that make this dish (4) ____. Bun cha sets often come with the delicious nem cua be– fried crab spring (5) ____. Still not convinced? It’s what Obama ate during his night (6) ____ with Bourdain.",
+  "WATER PUPPETRY\nVietnamese water puppetry is a unique folk art. It's said that ‘Not watching a performance of water puppetry means not visiting Vietnam yet.' That's why water puppetry is a must-see show for tourists in Vietnam. Watching this show can help you escape from your busy life and refresh your minds with unforgettable moments.\nDuring the shows, you can only see the puppets and a small folk orchestra of about 7 people; the puppeteers stand behind a curtained backdrop in a pool. All puppets are made of fig wood which goes along well with water. Then they are carved and painted. The themes of the shows are very familiar to Vietnamese people. They focus on the daily life of farmers and common aspects of Vietnamese spiritual life.\nVietnamese water puppetry has been introduced to many countries all over the world and received much love from audiences. Foreigners don't understand Vietnamese, but they enjoy the shows because the puppets clearly demonstrate Vietnamese life and culture through their actions. Thang Long Water Puppet Theatre on Dinh Tien Hoang Street near Hoan Kiem Lake is the most popular theatre for water puppetry.",
+  "The Diversity of Vietnamese Cuisine\nVietnamese food culture varies by regions from the north to the south. In Northern Vietnam, food is characterized by light and balanced. Northern Vietnam is seen to be the cradle of Vietnamese cuisine with many notable dishes like Pho, Bun Rieu, Bun Thang, Bun Cha, Banh Cuon, etc. Then, food culture in Northern Vietnam became popular in Central and Southern Vietnam with suitable flavors in each region.\nThe regional cuisine of Central Vietnam is famous for its spicy food. Hue cuisine is typical Central Vietnam’s food culture. Food in the region is often used with chili peppers and shrimp sauces, namely, Bun Bo Hue, Banh Khoai, Banh Beo, etc.\nIn Southern Vietnam, the warm weather and fertile soil create an ideal condition for planting a variety of fruit, vegetables and livestock. Thus, food in the region is often added with garlic, shallots and fresh herbs. Particularly, Southerners are favored of sugar; they add sugar in almost dishes. Some signature dishes from Southern Vietnam include Banh Khot and Bun Mam.",
+  "information noun\nA1   OPAL W   OPAL S\n🔊 /ˌɪnfəˈmeɪʃn/\n🔊 /ˌɪnfərˈmeɪʃn/\n(also informal info)\n[uncountable]\nIdioms\n1   ★  A1 facts or details about somebody/something\n• a piece of information\n• What was your main source of information for your article?\n• The documents contain confidential personal information.\n• More detailed information is not yet available."
+ ]
+}
